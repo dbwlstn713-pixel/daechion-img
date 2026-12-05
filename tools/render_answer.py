@@ -62,7 +62,7 @@ JS = WAIT_FONTS + """
   el.remove();body=newPage(false);body.appendChild(el);}
  src.forEach(place);
  // 마지막 장은 내용 높이에 맞춰 줄인다
- const last=pages[pages.length-1];last.style.height='auto';
+ /* 2026-12-05: 모든 장을 같은 크기로(마지막 장도 400x711) */
  pages.forEach((p,i)=>{p.querySelector('.pn').textContent=pages.length>1?`${i+1} / ${pages.length}`:'';});
  document.body.dataset.pages=pages.length;
 })();
