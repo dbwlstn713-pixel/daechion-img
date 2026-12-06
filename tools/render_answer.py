@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import FONT_FAMILY, FONT_LINK, WAIT_FONTS, add_common_args, katex_dir, launch, save_image  # noqa: E402
+from figures import CSS as FIG_CSS, figure_html  # noqa: E402
 
 E = html.escape
 W, H = 400, 711
@@ -40,7 +41,7 @@ body{{margin:0;background:#e9e6f2;font-family:{FONT_FAMILY};color:#1f1d2b;word-b
 .tip{{background:#f6f6f8;border:1px solid #e3e3e8;color:#444}}.tip .lab{{color:#666}}
 .info{{background:#f8f5fd;border:1px solid #e1d6f3}}
 .katex{{font-size:1.05em}}
-"""
+""" + FIG_CSS
 
 JS = WAIT_FONTS + """
 (async()=>{
@@ -55,7 +56,7 @@ JS = WAIT_FONTS + """
  let body=newPage(true);
  function place(el){body.appendChild(el);if(fits(body))return;
   const steps=[...el.querySelectorAll('.step')];
-  if(steps.length>1){const rest=el.cloneNode(false);const lab=el.querySelector('.lab');if(lab){const l=lab.cloneNode(true);l.textContent+=' (이어서)';rest.appendChild(l);}
+  if(steps.length>1){const rest=el.cloneNode(false);const lab=el.querySelector('.lab');if(lab){const l=lab.cloneNode(true);if(!l.textContent.endsWith('(이어서)'))l.textContent+=' (이어서)';rest.appendChild(l);}
    while(!fits(body)&&el.querySelectorAll('.step').length>1){const s=[...el.querySelectorAll('.step')].pop();rest.insertBefore(s,rest.children[1]||null);}
    if(fits(body)){body=newPage(false);place(rest);return;}
    [...rest.querySelectorAll('.step')].forEach(s=>el.appendChild(s));}
@@ -97,6 +98,23 @@ def parse(draft):
     return secs
 
 
+def lines_html(lines, sep):
+    """글 줄은 sep 으로 잇고, '[그래프] {…}'·'[벤다이어그램] {…}' 줄은 그 자리에 그림(2026-12-05)."""
+    out, buf = [], []
+    for ln in lines:
+        fig = figure_html(ln)
+        if fig is None:
+            buf.append(ln)
+            continue
+        if buf:
+            out.append(f'<div>{inline(sep.join(buf))}</div>' if sep == ' ' else '<br>'.join(inline(x) for x in buf))
+            buf = []
+        out.append(fig)
+    if buf:
+        out.append(f'<div>{inline(sep.join(buf))}</div>' if sep == ' ' else '<br>'.join(inline(x) for x in buf))
+    return ''.join(out)
+
+
 def blocks(rec):
     out = [f'<div><span class="tag">{E(rec.get("lecture") or "질의응답")}</span><div class="ttl">{E(rec["title"])}</div></div>']
     for tag, lines in parse(rec['draft']):
@@ -110,12 +128,12 @@ def blocks(rec):
                     steps[-1][1].append(ln)
                 else:
                     buf.append(ln)
-            h = ''.join(f'<div>{inline(b)}</div>' for b in buf)
-            h += ''.join(f'<div class="step"><span class="n">{n}</span><div>{inline(" ".join(t))}</div></div>' for n, t in steps)
+            h = lines_html(buf, '\n')
+            h += ''.join(f'<div class="step"><span class="n">{n}</span><div style="flex:1;min-width:0">{lines_html(t, " ")}</div></div>' for n, t in steps)
             out.append(f'<div class="sec sol"><div class="lab">풀이</div>{h}</div>')
         else:
             cls = {'핵심': 'core', '학생 풀이': 'stu', '정답': 'ans', '한마디': 'tip', '안내': 'info'}[tag]
-            body = '<br>'.join(inline(x) for x in lines)
+            body = lines_html(lines, '\n')
             if tag == '정답':
                 body = f'<div class="v">{body}</div>'
             lab = '' if tag == '안내' else f'<div class="lab">{tag}</div>'

@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import FONT_FAMILY, FONT_LINK, WAIT_FONTS, add_common_args, launch, save_image  # noqa: E402
+from figures import CSS as FIG_CSS, FIG, figure_html  # noqa: E402
 
 E = html.escape
 NUM = re.compile(r'(\d+)번')
@@ -29,6 +30,14 @@ def parse(text):
         p = para.strip()
         if not p:
             continue
+        # 2026-12-06: 문단 안의 '[그래프] {…}'·'[벤다이어그램] {…}' 줄은 그 항목 상자 안 그림으로(그림 줄만 있는 문단은 앞 항목에 붙음)
+        figs = [ln.strip() for ln in p.split('\n') if FIG.match(ln)]
+        if figs:
+            p = '\n'.join(ln for ln in p.split('\n') if not FIG.match(ln)).strip()
+            if not p:
+                if cur and cur[1]:
+                    cur[1][-1].setdefault('figs', []).extend(figs)
+                continue
         if p.startswith('●'):
             cur = (p.lstrip('● ').strip(), [])
             sections.append(cur)
@@ -39,7 +48,7 @@ def parse(text):
         p = p.lstrip('▷ ').strip()
         m = re.match(r'^((?:\d+번\s*,?\s*)+)\s*:\s*(.*)$', p, re.S)
         if not m:
-            cur[1].append({'kind': 'none', 'text': p})
+            cur[1].append({'kind': 'none', 'text': p, 'figs': figs})
             continue
         nums = NUM.findall(m.group(1))
         body = m.group(2).strip()
@@ -50,7 +59,7 @@ def parse(text):
         else:
             kind = 'item'
         a, _, b = body.partition('→')
-        cur[1].append({'kind': kind, 'nums': nums, 'text': body, 'a': a.strip(), 'b': b.strip()})
+        cur[1].append({'kind': kind, 'nums': nums, 'text': body, 'a': a.strip(), 'b': b.strip(), 'figs': figs})
     return sections
 
 
@@ -85,7 +94,7 @@ h3:before{{content:"";width:5px;height:18px;border-radius:3px;background:var(--c
 .b:before{{content:'점검 ▸ ';font-weight:700;color:var(--k)}}
 .note{{background:#f6f6f8;border:1px solid #e3e3e8;color:#444}}.note .chips{{margin-bottom:6px}}.note .chip{{border-color:#c9c9d2;color:#555}}
 .none{{background:#f6f6f8;border:1px solid #e3e3e8;color:#666}}
-"""
+""" + FIG_CSS
 
 # 페이지 나누기는 브라우저에서 실제 높이로 한다(글꼴을 다 받은 뒤).
 JS = WAIT_FONTS + """
@@ -134,18 +143,19 @@ def blocks(rec, show_name=False):
         cls = 'wrong' if '틀린' in title else 'right'
         out.append(f'<h3 class="{cls}">{E(title)}</h3>')
         for it in items:
+            fig = ''.join(figure_html(f) for f in it.get('figs') or [])
             if it['kind'] == 'none':
-                out.append(f'<div class="box none">{E(it["text"])}</div>')
+                out.append(f'<div class="box none">{E(it["text"])}{fig}</div>')
             elif it['kind'] == 'good':
                 out.append('<div class="box good"><div class="lab">풀이과정에 문제가 없습니다. 잘했습니다!</div><div class="chips">'
                            + ''.join(f'<span class="chip">{n}번</span>' for n in it['nums']) + '</div></div>')
             elif it['kind'] == 'note':
                 out.append('<div class="box note"><div class="chips">' + ''.join(f'<span class="chip">{n}번</span>' for n in it['nums'])
-                           + f'</div>{E(it["text"])}</div>')
+                           + f'</div>{E(it["text"])}{fig}</div>')
             else:
                 k = 'miss' if cls == 'wrong' else 'check'
                 b = f'<div class="b">{E(it["b"])}</div>' if it['b'] else ''
-                out.append(f'<div class="box {k}"><span class="no">{it["nums"][0]}번</span><div>{E(it["a"])}</div>{b}</div>')
+                out.append(f'<div class="box {k}"><span class="no">{it["nums"][0]}번</span><div>{E(it["a"])}</div>{b}{fig}</div>')
     return out
 
 
