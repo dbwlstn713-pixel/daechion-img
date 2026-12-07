@@ -96,6 +96,8 @@ h3:before{{content:"";width:5px;height:18px;border-radius:3px;background:var(--c
 .b:before{{content:'점검 ▸ ';font-weight:700;color:var(--k)}}
 .note{{background:#f6f6f8;border:1px solid #e3e3e8;color:#444}}.note .chips{{margin-bottom:6px}}.note .chip{{border-color:#c9c9d2;color:#555}}
 .none{{background:#f6f6f8;border:1px solid #e3e3e8;color:#666}}
+.slab{{font-weight:700;font-size:14px;margin-bottom:6px;color:var(--k)}}
+.check .chip{{border-color:#e8c98a;color:#9a6200}}.miss .chip{{border-color:#f0b3be;color:#c53a50}}
 """ + FIG_CSS
 
 # 페이지 나누기는 브라우저에서 실제 높이로 한다(글꼴을 다 받은 뒤).
@@ -141,6 +143,16 @@ def blocks(rec, show_name=False):
            f'{who}<div class="sub">{E(rec.get("sub", ""))}</div>'
            f'<div class="stats"><div class="stat g">잘한 문제<b>{good}</b></div><div class="stat c">점검 필요<b>{check}</b></div>'
            f'<div class="stat r">틀린 문제<b>{wrong}</b></div></div></div>']
+    if rec.get('only') == 'summary':
+        # 2026-12-07 선생님 지시: 대치온 피드백 칸에는 요약 그림 한 장만(문항별 내용은 전체 피드백 페이지 링크에서)
+        chk = [n for _, its in right for i in its if i['kind'] in ('item', 'note') for n in i['nums']]
+        wr = [n for _, its in wrong_s for i in its if i['kind'] != 'none' for n in i.get('nums', [])]
+        for k, lab, ns in (('check', '점검할 문항', chk), ('miss', '틀린 문항', wr)):
+            if ns:
+                out.append(f'<div class="box {k}"><div class="slab">{lab}</div><div class="chips">'
+                           + ''.join(f'<span class="chip">{n}번</span>' for n in ns) + '</div></div>')
+        out.append('<div class="box none">문항별 피드백은 위의 「전체 피드백 한 번에 보기」 링크에서 확인해 주세요.</div>')
+        return out
     for title, items in secs:
         cls = 'wrong' if '틀린' in title else 'right'
         # 2026-12-07 선생님 지시: only="wrong" 이면 요약 칸(전체 기준) + 틀린 문제 섹션만 그림으로(맞은 문제는 피드백 글로)
@@ -229,6 +241,8 @@ def render(records, folder, fmt='webp', quality=95, scale=DEFAULT_SCALE, channel
             pg.set_content(page, wait_until='load', timeout=30000)
             pg.wait_for_function('document.body.dataset.pages', timeout=30000)
             pg.wait_for_timeout(200)
+            if rec.get('only') == 'summary':  # 요약 그림은 내용 높이만큼만(빈 공간 없이)
+                pg.evaluate("document.querySelectorAll('.page').forEach(p=>{p.style.height='auto'})")
             n = int(pg.evaluate('document.body.dataset.pages'))
             rid = safe(rec['id'])
             shots = [pg.locator('.page').nth(i).screenshot() for i in range(n)]

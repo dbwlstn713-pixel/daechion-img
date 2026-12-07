@@ -4,6 +4,7 @@
   → gh-pages 브랜치의 f/<무작위16자>.html 로 복사 → commit → push origin HEAD:gh-pages(한 번에 한 커밋)
   → https://<OWNER>.github.io/<REPO>/f/<이름>.html 이 열리는지 확인(최대 240초)
   → {"ok": true, "urls": [...], "pushed": true, "verified": true|false}
+정리: python publish_page.py --cleanup [일수=90]  → 올린 지 그 일수가 지난 f/*.html 삭제(선생님 지시 90일 보관)
 main 브랜치·img/·tools/ 는 건드리지 않는다. force push 하지 않는다.
 환경변수 PAGES_OWNER·PAGES_REPO(기본 dbwlstn713-pixel / daechion-img), PAGES_WORK(기본 /tmp/pages-work).
 """
@@ -102,7 +103,29 @@ def main(files):
                       'error': '' if pushed else r.stderr.strip()[:300]}, ensure_ascii=False, indent=1))
 
 
+def cleanup(days):
+    """올린 지 days 일이 지난 f/*.html 을 지운다(2026-12-07 선생님 지시: 90일 보관). 처음 올린 커밋 날짜 기준."""
+    prepare()
+    git(['fetch', '--unshallow', 'origin', BRANCH], WORK, check=False)
+    now, removed = time.time(), []
+    for f in sorted((WORK / 'f').glob('*.html')):
+        t = git(['log', '--diff-filter=A', '--format=%ct', '--', f'f/{f.name}'], WORK, check=False).stdout.split()
+        if t and now - int(t[-1]) > days * 86400:
+            f.unlink()
+            removed.append(f.name)
+    pushed = True
+    if removed:
+        git(['add', '-A'], WORK)
+        ident = ['-c', f'user.name={cfg("user.name", "daechion-img")}', '-c', f'user.email={cfg("user.email", "daechion-img@users.noreply.github.com")}']
+        git(ident + ['commit', '-q', '-m', f'page: remove {len(removed)} older than {days}d'], WORK)
+        pushed = git(['push', 'origin', f'HEAD:{BRANCH}'], WORK, check=False).returncode == 0
+    print(json.dumps({'ok': pushed, 'removed': removed, 'count': len(removed), 'days': days}, ensure_ascii=False, indent=1))
+
+
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    main(sys.argv[1:])
+    if sys.argv[1] == '--cleanup':
+        cleanup(int(sys.argv[2]) if len(sys.argv) > 2 else 90)
+    else:
+        main(sys.argv[1:])
