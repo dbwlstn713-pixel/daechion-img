@@ -92,7 +92,7 @@ def main(files):
     pushed = r.returncode == 0
     verified = False
     if pushed:
-        end = time.time() + 240
+        end = time.time() + int(os.environ.get('PAGES_VERIFY_SECONDS', '240'))  # 클라우드는 github.io 접속이 막혀 있어 0 으로 준다
         while time.time() < end:
             if all(opened(u) for u in urls):
                 verified = True
