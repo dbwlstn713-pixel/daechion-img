@@ -3,7 +3,8 @@
 원본: data/homework-feedback-image/render_feedback.py 의 parse() + render_feedback_mobile.py 의 디자인·나누기(그대로).
 AI 없이 글을 칸에 나눠 담는다(내용 추가·수정 없음). 폭 400px·높이 711px(9:16) 페이지, 2배율 WebP(quality 85).
 학생 이름은 기본으로 넣지 않는다(--no-name 기본 켬; 공개 주소에 잠깐 올라가므로). 넣으려면 --show-name.
-사용: python render_feedback.py <입력.json> <출력폴더> [--format webp|png] [--scale 2] [--show-name]
+휴대폰 장이 5장을 넘으면 장 여러 개를 세로로 이어 붙여 그림을 항상 5장 이하로 만든다(2026-12-07, --max-images).
+사용: python render_feedback.py <입력.json> <출력폴더> [--format webp|png] [--scale 2] [--show-name] [--max-images 5]
 입력: [{"id": "scoreId", "student": "이름(선택)", "title": "과제명", "sub": "강의 · 차시 · 제출 시각", "feedback": "피드백 글 원문"}]
 출력(표준출력): {"scoreId": ["<출력폴더>/scoreId_01.webp", ...]} JSON  (파일 이름에도 학생 이름 없음)
 """
@@ -163,7 +164,47 @@ def safe(s):
     return re.sub(r'[^0-9A-Za-z_-]+', '', str(s)) or 'f'
 
 
-def render(records, folder, fmt='webp', quality=85, scale=2, channel=None, webfont=True, show_name=False):
+MAX_IMAGES = 5        # 대치온 write_feedback 그림 한도(한 번에 5장)
+WEBP_MAX = 16383      # WebP 한 변 최대 픽셀
+GAP = 12              # 이어 붙일 때 장 사이 간격(CSS px, 배율 곱함)
+
+
+def stack(pngs, scale=2):
+    """휴대폰 장 여러 개(PNG 바이트)를 세로로 이어 붙인 PNG 바이트. WebP 한도를 넘으면 비율 유지로 줄인다."""
+    import io
+    from PIL import Image
+    ims = [Image.open(io.BytesIO(b)).convert('RGB') for b in pngs]
+    gap = int(GAP * scale)
+    w = max(i.width for i in ims)
+    h = sum(i.height for i in ims) + gap * (len(ims) - 1)
+    out = Image.new('RGB', (w, h), (233, 230, 242))  # body 배경 #e9e6f2
+    y = 0
+    for im in ims:
+        out.paste(im, (0, y))
+        y += im.height + gap
+    if h > WEBP_MAX:
+        out = out.resize((max(1, w * WEBP_MAX // h), WEBP_MAX), Image.LANCZOS)
+    buf = io.BytesIO()
+    out.save(buf, 'PNG')
+    return buf.getvalue()
+
+
+def group(n, limit=MAX_IMAGES):
+    """장 n개를 limit 개 이하 묶음으로 고르게 나눈 [(시작, 끝)] — 앞 묶음이 하나씩 더 많다."""
+    k = min(n, limit) if limit else n
+    base, extra = divmod(n, k) if k else (0, 0)
+    out, s = [], 0
+    for i in range(k):
+        e = s + base + (1 if i < extra else 0)
+        out.append((s, e))
+        s = e
+    return out
+
+
+def render(records, folder, fmt='webp', quality=85, scale=2, channel=None, webfont=True, show_name=False,
+           max_images=MAX_IMAGES):
+    """max_images(기본 5): 휴대폰 장이 이보다 많으면 장 여러 개를 세로로 이어 붙여 그림 수를 max_images 이하로 맞춘다
+    (2026-12-07 선생님 지시 — 84문항 과제가 19장이 되어 글로만 저장된 일 대책). 0 이면 묶지 않음."""
     from playwright.sync_api import sync_playwright
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
@@ -182,10 +223,11 @@ def render(records, folder, fmt='webp', quality=85, scale=2, channel=None, webfo
             pg.wait_for_timeout(200)
             n = int(pg.evaluate('document.body.dataset.pages'))
             rid = safe(rec['id'])
+            shots = [pg.locator('.page').nth(i).screenshot() for i in range(n)]
             files = []
-            for i in range(n):
-                png = pg.locator('.page').nth(i).screenshot()
-                files.append(str(save_image(png, folder / f'{rid}_{i + 1:02d}', fmt, quality)))
+            for j, (s, e) in enumerate(group(n, max_images) if max_images and n > max_images else [(i, i + 1) for i in range(n)]):
+                png = shots[s] if e - s == 1 else stack(shots[s:e], scale)
+                files.append(str(save_image(png, folder / f'{rid}_{j + 1:02d}', fmt, quality)))
             result[str(rec['id'])] = files
         br.close()
     return result
@@ -197,7 +239,9 @@ if __name__ == '__main__':
     g.add_argument('--no-name', dest='show_name', action='store_false', help='학생 이름을 넣지 않음(기본)')
     g.add_argument('--show-name', dest='show_name', action='store_true', help='학생 이름을 넣음(공개 주소에 올릴 때는 쓰지 말 것)')
     ap.set_defaults(show_name=False)
+    ap.add_argument('--max-images', type=int, default=MAX_IMAGES,
+                    help=f'그림 최대 장수(기본 {MAX_IMAGES}, 넘으면 장을 세로로 이어 붙임; 0=묶지 않음)')
     a = ap.parse_args()
     recs = json.loads(Path(a.input).read_text(encoding='utf-8'))
-    res = render(recs, a.outdir, a.format, a.quality, a.scale, a.channel, not a.no_webfont, a.show_name)
+    res = render(recs, a.outdir, a.format, a.quality, a.scale, a.channel, not a.no_webfont, a.show_name, a.max_images)
     print(json.dumps(res, ensure_ascii=False, indent=1))
