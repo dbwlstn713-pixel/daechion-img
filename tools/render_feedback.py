@@ -3,7 +3,7 @@
 원본: data/homework-feedback-image/render_feedback.py 의 parse() + render_feedback_mobile.py 의 디자인·나누기(그대로).
 AI 없이 글을 칸에 나눠 담는다(내용 추가·수정 없음). 폭 400px·높이 711px(9:16) 페이지, 2배율 WebP(quality 85).
 학생 이름은 기본으로 넣지 않는다(--no-name 기본 켬; 공개 주소에 잠깐 올라가므로). 넣으려면 --show-name.
-휴대폰 장이 5장을 넘으면 장 여러 개를 세로로 이어 붙여 그림을 항상 5장 이하로 만든다(2026-12-07, --max-images).
+2026-12-07: 기본 900x1600(대치온 저장 한도 긴 쪽 1600px에 맞춤)·품질 95, 장을 묶지 않는다. 5장 넘으면 write_feedback 을 5장씩 여러 번(그림은 더해짐).
 사용: python render_feedback.py <입력.json> <출력폴더> [--format webp|png] [--scale 2] [--show-name] [--max-images 5]
 입력: [{"id": "scoreId", "student": "이름(선택)", "title": "과제명", "sub": "강의 · 차시 · 제출 시각", "feedback": "피드백 글 원문"}]
 출력(표준출력): {"scoreId": ["<출력폴더>/scoreId_01.webp", ...]} JSON  (파일 이름에도 학생 이름 없음)
@@ -164,7 +164,10 @@ def safe(s):
     return re.sub(r'[^0-9A-Za-z_-]+', '', str(s)) or 'f'
 
 
-MAX_IMAGES = 5        # 대치온 write_feedback 그림 한도(한 번에 5장)
+MAX_IMAGES = 0        # 2026-12-07 정정: 묶지 않음(기본). 대치온은 그림을 JPG 로 바꾸며 긴 쪽을 1600px 로 줄여서
+#                       세로로 이어 붙인 그림(800x8652)이 148x1600 으로 뭉개졌다. 장마다 900x1600 으로 두고 5장씩 나눠 여러 번 write_feedback.
+DAECHION_MAX = 1600   # 대치온 저장 그림 긴 쪽 한도(px)
+DEFAULT_SCALE = DAECHION_MAX / H  # 711px 장 → 1600px (가로 900px)
 WEBP_MAX = 16383      # WebP 한 변 최대 픽셀
 GAP = 12              # 이어 붙일 때 장 사이 간격(CSS px, 배율 곱함)
 
@@ -201,7 +204,7 @@ def group(n, limit=MAX_IMAGES):
     return out
 
 
-def render(records, folder, fmt='webp', quality=85, scale=2, channel=None, webfont=True, show_name=False,
+def render(records, folder, fmt='webp', quality=95, scale=DEFAULT_SCALE, channel=None, webfont=True, show_name=False,
            max_images=MAX_IMAGES):
     """max_images(기본 5): 휴대폰 장이 이보다 많으면 장 여러 개를 세로로 이어 붙여 그림 수를 max_images 이하로 맞춘다
     (2026-12-07 선생님 지시 — 84문항 과제가 19장이 되어 글로만 저장된 일 대책). 0 이면 묶지 않음."""
@@ -240,7 +243,8 @@ if __name__ == '__main__':
     g.add_argument('--show-name', dest='show_name', action='store_true', help='학생 이름을 넣음(공개 주소에 올릴 때는 쓰지 말 것)')
     ap.set_defaults(show_name=False)
     ap.add_argument('--max-images', type=int, default=MAX_IMAGES,
-                    help=f'그림 최대 장수(기본 {MAX_IMAGES}, 넘으면 장을 세로로 이어 붙임; 0=묶지 않음)')
+                    help='그림 최대 장수(기본 0=묶지 않음; 주면 넘을 때 장을 세로로 이어 붙임 — 대치온에서는 흐려지므로 쓰지 말 것)')
+    ap.set_defaults(scale=DEFAULT_SCALE, quality=95)
     a = ap.parse_args()
     recs = json.loads(Path(a.input).read_text(encoding='utf-8'))
     res = render(recs, a.outdir, a.format, a.quality, a.scale, a.channel, not a.no_webfont, a.show_name, a.max_images)
