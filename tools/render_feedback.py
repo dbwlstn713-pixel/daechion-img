@@ -5,7 +5,8 @@ AI 없이 글을 칸에 나눠 담는다(내용 추가·수정 없음). 폭 400p
 학생 이름은 기본으로 넣지 않는다(--no-name 기본 켬; 공개 주소에 잠깐 올라가므로). 넣으려면 --show-name.
 2026-12-07: 기본 900x1600(대치온 저장 한도 긴 쪽 1600px에 맞춤)·품질 95, 장을 묶지 않는다. 5장 넘으면 write_feedback 을 5장씩 여러 번(그림은 더해짐).
 사용: python render_feedback.py <입력.json> <출력폴더> [--format webp|png] [--scale 2] [--show-name] [--max-images 5]
-입력: [{"id": "scoreId", "student": "이름(선택)", "title": "과제명", "sub": "강의 · 차시 · 제출 시각", "feedback": "피드백 글 원문"}]
+입력: [{"id": "scoreId", "student": "이름(선택)", "title": "과제명", "sub": "강의 · 차시 · 제출 시각", "feedback": "피드백 글 원문", "only": "wrong"(선택)}]
+  only="wrong": 요약 칸은 전체 글 기준, 그림에는 '틀린 문제' 섹션만(맞은 문제는 대치온 피드백 글 칸에 글로 — 2026-12-07).
 출력(표준출력): {"scoreId": ["<출력폴더>/scoreId_01.webp", ...]} JSON  (파일 이름에도 학생 이름 없음)
 """
 import argparse
@@ -21,7 +22,7 @@ from figures import CSS as FIG_CSS, FIG, figure_html  # noqa: E402
 
 E = html.escape
 NUM = re.compile(r'(\d+)번')
-W, H = 400, 711
+W, H = 450, 800  # 2026-12-07: 400x711 → 450x800(한 장에 더 담음, 대치온 10장·1600px 한도), 2배 = 900x1600
 
 
 def parse(text):
@@ -83,7 +84,7 @@ body{{margin:0;background:#e9e6f2;font-family:{FONT_FAMILY};color:#1f1d2b;word-b
 h3{{font-size:17px;margin:14px 0 8px;display:flex;align-items:center;gap:7px}}
 h3:before{{content:"";width:5px;height:18px;border-radius:3px;background:var(--c)}}
 .right{{--c:#5b3a9e}}.wrong{{--c:#d9485f}}
-.box{{border-radius:10px;padding:11px 13px;font-size:15.5px;line-height:1.65;margin:0 0 9px}}
+.box{{border-radius:9px;padding:9px 12px;font-size:15px;line-height:1.55;margin:0 0 7px}}
 .good{{background:#f8f5fd;border:1px solid #e1d6f3}}.good .lab{{font-weight:700;color:#5b3a9e;margin-bottom:7px;font-size:15px}}
 .chips{{display:flex;flex-wrap:wrap;gap:5px}}
 .chip{{background:#fff;border:1px solid #cbb9ea;color:#5b3a9e;border-radius:13px;padding:1px 9px;font-size:14px;font-weight:600}}
@@ -142,6 +143,9 @@ def blocks(rec, show_name=False):
            f'<div class="stat r">틀린 문제<b>{wrong}</b></div></div></div>']
     for title, items in secs:
         cls = 'wrong' if '틀린' in title else 'right'
+        # 2026-12-07 선생님 지시: only="wrong" 이면 요약 칸(전체 기준) + 틀린 문제 섹션만 그림으로(맞은 문제는 피드백 글로)
+        if rec.get('only') == 'wrong' and cls != 'wrong':
+            continue
         out.append(f'<h3 class="{cls}">{E(title)}</h3>')
         for it in items:
             fig = ''.join(figure_html(f) for f in it.get('figs') or [])
@@ -167,7 +171,8 @@ def safe(s):
 MAX_IMAGES = 0        # 2026-12-07 정정: 묶지 않음(기본). 대치온은 그림을 JPG 로 바꾸며 긴 쪽을 1600px 로 줄여서
 #                       세로로 이어 붙인 그림(800x8652)이 148x1600 으로 뭉개졌다. 장마다 900x1600 으로 두고 5장씩 나눠 여러 번 write_feedback.
 DAECHION_MAX = 1600   # 대치온 저장 그림 긴 쪽 한도(px)
-DEFAULT_SCALE = DAECHION_MAX / H  # 711px 장 → 1600px (가로 900px)
+DEFAULT_SCALE = DAECHION_MAX / H  # 800px 장 → 1600px (가로 900px)
+DAECHION_MAX_IMAGES = 10  # 대치온 한 응시 피드백 그림 최대 10장(2026-12-07 확인) — 넘으면 글을 줄여 다시 만든다
 WEBP_MAX = 16383      # WebP 한 변 최대 픽셀
 GAP = 12              # 이어 붙일 때 장 사이 간격(CSS px, 배율 곱함)
 
