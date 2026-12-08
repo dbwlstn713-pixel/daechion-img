@@ -113,7 +113,7 @@ def _width(s, size=FS, upright=False):
     for c, k, sup in _tokens(s, upright):
         cw = (1.0 if k == 'kr' else 0.5 if k == 'it' else 0.55 if c.isdigit() else 0.78 if c in _REL | _BIN else 0.4 if c in '()[]|,.' else 0.6)
         w += cw * size * (0.7 if sup else 1) + (2 * size * 0.28 if c in _REL else 2 * size * 0.18 if c in _BIN else 0)
-    return w * 1.12
+    return w * 1.2
 
 
 def mtext(s, x, y, anchor='start', size=FS, color=INK, upright=False, halo=True):
@@ -338,7 +338,7 @@ def _curve_label(s, vis, boxes, strokes, labels, color):
     w, h = _width(s), FS * 1.05
     if len(vis) < 2:
         return
-    for gap in (3, 5, 8):
+    def cands(gap):
         for i in range(0, len(vis), 6):
             px, py = vis[i]
             qx, qy = vis[min(i + 2, len(vis) - 1)]
@@ -348,15 +348,22 @@ def _curve_label(s, vis, boxes, strokes, labels, color):
             nx, ny = -ty / L, tx / L
             for sgn in (1, -1):
                 ux, uy = nx * sgn, ny * sgn
-                cx = px + ux * (gap + w / 2 * abs(ux) + 1)
-                cy = py + uy * (gap + h / 2 * abs(uy) + 1)
-                b = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
-                if _free(b, boxes, strokes, pad=1.0):
-                    boxes.append(b)
-                    labels.append(mtext(s, cx, cy + h * 0.28, 'middle', color=color))
-                    return
-    px, py = vis[0]
-    labels.append(mtext(s, px + 6, py - 6, 'start', color=color))
+                d = gap + w / 2 * abs(ux) + h / 2 * abs(uy) + 1   # 상자 가장자리가 곡선에서 gap 만큼 떨어지게
+                cx, cy = px + ux * d, py + uy * d
+                yield (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+    for gap in (3, 5, 8, 12):
+        for b in cands(gap):
+            if _free(b, boxes, strokes, pad=1.0):
+                boxes.append(b)
+                labels.append(mtext(s, (b[0] + b[2]) / 2, b[1] + h * 0.78, 'middle', color=color))
+                return
+    # 빈 자리가 없으면: 그림 밖으로 나가지 않고 다른 글자와 겹치지 않는 가장 가까운 자리(선은 흰 테두리로 덮임)
+    for gap in (3, 5, 8):
+        for b in cands(gap):
+            if _free(b, boxes, [], pad=1.0):
+                boxes.append(b)
+                labels.append(mtext(s, (b[0] + b[2]) / 2, b[1] + h * 0.78, 'middle', color=color))
+                return
 
 
 def _wrap(parts, caption):
