@@ -5,6 +5,8 @@ AI 없이 글을 칸에 나눠 담는다(내용 추가·수정 없음). 폭 400p
 학생 이름은 기본으로 넣지 않는다(--no-name 기본 켬; 공개 주소에 잠깐 올라가므로). 넣으려면 --show-name.
 2026-12-07: 기본 900x1600(대치온 저장 한도 긴 쪽 1600px에 맞춤)·품질 95, 장을 묶지 않는다. 5장 넘으면 write_feedback 을 5장씩 여러 번(그림은 더해짐).
 사용: python render_feedback.py <입력.json> <출력폴더> [--format webp|png] [--scale 2] [--show-name] [--max-images 5]
+2026-12-08: 테스트 피드백(실전TEST '[총평]'·동형 '[동형모의고사 N회 총평]' + '■ 틀린/맞은 …' 섹션)도 같은 입력으로 받는다(is_test 자동 판별).
+  요약(only=summary) = 점수·맞힌 문항·틀린 문항 수 + 총평 + 틀린 문항 번호 칩. 전체 페이지 = 총평 + 문항별 카드(그림 줄 포함).
 입력: [{"id": "scoreId", "student": "이름(선택)", "title": "과제명", "sub": "강의 · 차시 · 제출 시각", "feedback": "피드백 글 원문", "only": "wrong"(선택)}]
   only="wrong": 요약 칸은 전체 글 기준, 그림에는 '틀린 문제' 섹션만(맞은 문제는 대치온 피드백 글 칸에 글로 — 2026-12-07).
 출력(표준출력): {"scoreId": ["<출력폴더>/scoreId_01.webp", ...]} JSON  (파일 이름에도 학생 이름 없음)
@@ -98,6 +100,8 @@ h3:before{{content:"";width:5px;height:18px;border-radius:3px;background:var(--c
 .none{{background:#f6f6f8;border:1px solid #e3e3e8;color:#666}}
 .slab{{font-weight:700;font-size:14px;margin-bottom:6px;color:var(--k)}}
 .check .chip{{border-color:#e8c98a;color:#9a6200}}.miss .chip{{border-color:#f0b3be;color:#c53a50}}
+.sum{{--c:#1f1d2b}}.sumbox{{background:#f8f5fd;border:1px solid #e1d6f3;color:#2a2838}}
+.hd{{font-weight:600;font-size:13px;color:#7a7690;margin:0 0 4px}}
 """ + FIG_CSS
 
 # 페이지 나누기는 브라우저에서 실제 높이로 한다(글꼴을 다 받은 뒤).
@@ -110,7 +114,7 @@ JS = WAIT_FONTS + """
  function newPage(first){const p=document.createElement('div');p.className='page';
   p.innerHTML=(first?'':`<div class="mini">${miniHtml}</div>`)+'<div class="body"></div><div class="pfoot"><span>유진수T · 매시브</span><span class="pn"></span></div>';
   out.appendChild(p);pages.push(p);return p.querySelector('.body');}
- const fits=b=>b.scrollHeight<=b.clientHeight+1;
+ const fits=b=>head.summary==='1'||b.scrollHeight<=b.clientHeight+1; // 요약은 한 장(높이는 내용만큼)
  let body=newPage(true);let sec=null;
  function place(el){
   body.appendChild(el);if(fits(body))return;
@@ -131,7 +135,92 @@ JS = WAIT_FONTS + """
 """
 
 
+TEST_HEAD = re.compile(r'^(\d+)번\s*([^\n]*?)(?:\s*:\s+|\n)(.+)$', re.S)
+
+
+def is_test(text):
+    """테스트 피드백 글인가(2026-12-08: 실전TEST '[총평]'·동형 '[동형모의고사 N회 총평]', 섹션 '■ …')."""
+    t = text.replace('\r', '')
+    return bool(re.search(r'^\[[^\]\n]*총평\]', t, re.M) or re.search(r'^■', t, re.M))
+
+
+def parse_test(text):
+    """테스트 피드백 글 → [(섹션제목, 종류 sum|wrong|right, [항목...])], 항목 = dict(no, head, text, figs) 또는 dict(text, figs)."""
+    secs, cur = [], None
+    for para in re.split(r'\n\s*\n', text.replace('\r', '').strip()):
+        p = para.strip()
+        if not p:
+            continue
+        if p.startswith('[작업 메모'):
+            break
+        if p.startswith('[') and '초안' in p.split('\n')[0]:
+            continue
+        figs = [ln.strip() for ln in p.split('\n') if FIG.match(ln)]
+        p = '\n'.join(ln for ln in p.split('\n') if not FIG.match(ln)).strip()
+        if not p:
+            if cur and cur[2]:
+                cur[2][-1].setdefault('figs', []).extend(figs)
+            continue
+        if re.match(r'^\[[^\]\n]*총평\]$', p):
+            cur = ('총평', 'sum', [])
+            secs.append(cur)
+            continue
+        if p.startswith('■'):
+            title = p.lstrip('■ ').strip()
+            cur = (title, 'wrong' if '틀린' in title else 'right', [])
+            secs.append(cur)
+            continue
+        if cur is None:
+            cur = ('총평', 'sum', [])
+            secs.append(cur)
+        m = TEST_HEAD.match(p) if cur[1] != 'sum' else None
+        if m:
+            cur[2].append({'no': m.group(1), 'head': m.group(2).strip(), 'text': m.group(3).strip(), 'figs': figs})
+        else:
+            cur[2].append({'text': p, 'figs': figs})
+    return secs
+
+
+def test_blocks(rec):
+    """테스트 피드백(2026-12-08 선생님 지시: 테스트도 상세 피드백은 링크 페이지, 대치온 칸에는 요약 그림만)."""
+    secs = parse_test(rec['feedback'])
+    full = rec['feedback']
+    score = re.search(r'점수는\s*([\d.]+)\s*점', full)
+    cnt = re.search(r'전체\s*(\d+)\s*문항\s*중\s*(\d+)\s*문항', full)
+    wrong_nos = [it['no'] for _, k, its in secs if k == 'wrong' for it in its if it.get('no')]
+    stats = ''
+    if score:
+        stats += f'<div class="stat g">점수<b>{E(score.group(1))}</b></div>'
+    if cnt:
+        stats += f'<div class="stat c">맞힌 문항<b>{E(cnt.group(2))}/{E(cnt.group(1))}</b></div>'
+    stats += f'<div class="stat r">틀린 문항<b>{len(wrong_nos)}</b></div>'
+    out = [f'<div><span class="tag">{E(rec["title"])}</span><div class="ttl">시험 피드백</div>'
+           f'<div class="sub">{E(rec.get("sub", ""))}</div><div class="stats">{stats}</div></div>']
+    summary = rec.get('only') == 'summary'
+    for title, kind, items in secs:
+        if summary and kind != 'sum':
+            continue
+        out.append(f'<h3 class="{kind}">{E(title)}</h3>')
+        for it in items:
+            fig = '' if summary else ''.join(figure_html(f) for f in it.get('figs') or [])
+            if it.get('no'):
+                k = 'miss' if kind == 'wrong' else 'check'
+                head = f'<div class="hd">{E(it["head"])}</div>' if it['head'] else ''
+                out.append(f'<div class="box {k}"><span class="no">{it["no"]}번</span>{head}<div>{E(it["text"])}</div>{fig}</div>')
+            else:
+                cls = 'good' if kind == 'right' else 'none' if kind == 'wrong' else 'sumbox'
+                out.append(f'<div class="box {cls}">{E(it["text"])}{fig}</div>')
+    if summary:
+        if wrong_nos:
+            out.append('<div class="box miss"><div class="slab">틀린 문항</div><div class="chips">'
+                       + ''.join(f'<span class="chip">{n}번</span>' for n in wrong_nos) + '</div></div>')
+        out.append('<div class="box none">문항별 피드백은 위의 「전체 피드백 한 번에 보기」 링크에서 확인해 주세요.</div>')
+    return out
+
+
 def blocks(rec, show_name=False):
+    if is_test(rec['feedback']):
+        return test_blocks(rec)
     secs = parse(rec['feedback'])
     good = sum(len(i['nums']) for _, its in secs for i in its if i['kind'] == 'good')
     right = [s for s in secs if '맞은' in s[0]]
@@ -236,13 +325,14 @@ def render(records, folder, fmt='webp', quality=95, scale=DEFAULT_SCALE, channel
             student = rec.get('student', '') if show_name else ''
             page = (f'<!doctype html><html lang="ko"><head><meta charset="utf-8">{FONT_LINK if webfont else ""}'
                     f'<style>{CSS}</style></head><body>'
-                    f'<div id="meta" data-student="{E(student, quote=True)}" data-title="{E(rec["title"], quote=True)}"></div>'
+                    f'<div id="meta" data-student="{E(student, quote=True)}" data-title="{E(rec["title"], quote=True)}"'
+                    f' data-summary="{"1" if rec.get("only") == "summary" else ""}"></div>'
                     f'<div id="src">{"".join(blocks(rec, show_name))}</div><div id="out"></div><script>{JS}</script></body></html>')
             pg.set_content(page, wait_until='load', timeout=30000)
             pg.wait_for_function('document.body.dataset.pages', timeout=30000)
             pg.wait_for_timeout(200)
             if rec.get('only') == 'summary':  # 요약 그림은 내용 높이만큼만(빈 공간 없이)
-                pg.evaluate("document.querySelectorAll('.page').forEach(p=>{p.style.height='auto'})")
+                pg.evaluate("document.querySelectorAll('.page').forEach(p=>{p.style.height='auto';p.querySelector('.body').style.overflow='visible'})")
             n = int(pg.evaluate('document.body.dataset.pages'))
             rid = safe(rec['id'])
             shots = [pg.locator('.page').nth(i).screenshot() for i in range(n)]

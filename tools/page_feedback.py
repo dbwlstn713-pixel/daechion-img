@@ -12,7 +12,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from render_feedback import CSS, E, blocks, safe  # noqa: E402
+from render_feedback import CSS, E, blocks, is_test, safe  # noqa: E402
+# 2026-12-08: 테스트 피드백(실전TEST·동형)도 같은 방식(render_feedback.is_test 로 판별, 총평·틀린·맞은 문항 섹션).
 
 PAGE_CSS = """
 body{background:#e9e6f2;-webkit-text-size-adjust:100%;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
@@ -39,7 +40,7 @@ def page(rec):
     return ('<!doctype html><html lang="ko"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="robots" content="noindex,nofollow">'
-            f'<title>과제 풀이 피드백 · {E(rec["title"])}</title><style>{CSS}{PAGE_CSS}</style></head><body>'
+            f'<title>{"시험 피드백" if is_test(rec["feedback"]) else "과제 풀이 피드백"} · {E(rec["title"])}</title><style>{CSS}{PAGE_CSS}</style></head><body>'
             f'<div class="wrap">{bl[0]}{nav}{body}<div class="foot">유진수T · 매시브</div></div></body></html>')
 
 
