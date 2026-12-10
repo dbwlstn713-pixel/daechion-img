@@ -1,0 +1,78 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>과제 풀이 피드백 · 책복습 4. 복소수</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=block" rel="stylesheet"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><style>
+*{box-sizing:border-box}
+body{margin:0;background:#d9d9d9;font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#111;word-break:keep-all}
+.katex{font-size:1em;line-height:1}
+.page{width:450px;height:800px;background:#fff;padding:16px 20px 12px;display:flex;flex-direction:column;margin:0 0 12px;overflow:hidden}
+.body{flex:1;overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #111;padding-bottom:7px;margin-bottom:10px}
+.ph img{height:28px}.ph .bt{font-weight:900;font-size:15px}.ph span.r{font-size:10px;color:#666;text-align:right;max-width:60%}
+.pfoot{display:flex;justify-content:space-between;font-size:10px;color:#999;padding-top:6px;border-top:1px solid #ddd}
+.ttl{font-weight:300;font-size:24px;line-height:1.2;margin:4px 0 4px;letter-spacing:-1px}.ttl b{font-weight:900}
+.ttl small{float:right;font-size:11px;font-weight:400;color:#777;margin-top:10px;letter-spacing:0}
+.sub{font-size:11px;color:#555;margin:0 0 10px}
+.stats{display:flex;gap:6px;margin:0 0 8px}
+.stat{flex:1;border:1.5px solid #111;text-align:center;padding:6px 0;font-size:10.5px}.stat b{display:block;font-size:21px;font-weight:900}
+.stat.k{background:#111;color:#fff}
+h3{font-size:14px;font-weight:900;margin:10px 0 7px;display:flex;align-items:center;gap:7px}
+h3:before{content:"";width:9px;height:9px;background:#111;display:inline-block}
+.box{padding:9px 11px;font-size:13px;line-height:1.7;margin:0 0 7px;border-radius:5px}
+.sumbox{background:#f2f2f2}
+.good{background:#fff;border:1.3px dashed #111}.good .lab{font-weight:700;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:#fff;border:1.2px solid #111;padding:0 8px;font-size:12px;font-weight:700}
+.miss .chip{background:#111;color:#fff}
+.no{display:inline-block;background:#111;color:#fff;font-weight:700;font-size:12.5px;padding:1px 8px;margin:0 6px 6px 0}
+.miss{background:#fff;border:1.5px solid #111}
+.check{background:#f2f2f2;border:1px solid #cfcfcf}.check .no{background:#fff;color:#111;border:1.2px solid #111}
+.b{margin-top:6px;padding-top:6px;border-top:1px dashed #999}.b:before{content:'점검 ▸ ';font-weight:700}
+.note,.none{background:#f2f2f2;color:#333}.note .chips{margin-bottom:6px}
+.slab{font-weight:700;font-size:12.5px;margin-bottom:6px}
+.hd{font-size:10.5px;color:#666;margin:0 0 5px}
+.prob{background:#f2f2f2;padding:8px 10px;margin:0 0 7px;font-size:12.5px;line-height:1.7;overflow:hidden}
+.plab{display:inline-block;font-size:10px;font-weight:700;border:1px solid #111;padding:0 5px;margin-right:6px;background:#fff}
+.cond{border:1.3px solid #111;background:#fff;padding:6px 10px;margin:6px 0 2px}
+.cond .r{display:flex;gap:6px;line-height:1.8}.cond .k{flex:none;min-width:20px}
+.pfig{text-align:center;margin:5px 0}.pfig img{max-width:60%;max-height:170px}
+.ex{border-left:3px solid #111;padding-left:9px}
+.sc{display:flex;gap:7px;margin:0 0 8px}.scl,.scr{flex:1;background:#fff;padding:5px 10px;display:flex;flex-direction:column;justify-content:center}
+.st{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid #ddd;font-size:11px;color:#444}.st:last-child{border-bottom:0}
+.st b{font-size:14.5px;color:#111}.st small{font-size:10.5px;font-weight:400;color:#555}.na{color:#999}
+.lvcard{border:1.5px solid #111;background:#fff;padding:7px 11px 5px;margin-bottom:6px}.lvt{font-size:11.5px;font-weight:700;margin-bottom:4px}
+.lvrow{display:flex;align-items:center;gap:9px;padding:2px 0;font-size:11.5px}.lvn{width:36px}
+.bar{flex:1;height:8px;background:#e4e4e4;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:#111}
+.lvc{width:38px;text-align:right;font-weight:700}.lvc small{font-weight:400;color:#666}
+.card{border-radius:6px;padding:2px 12px 10px;margin-bottom:9px}.c1{background:#f2f2f2;border-top:4px solid #111}
+.c1 .p{font-size:12px;line-height:1.7;margin:7px 0 0}.c3{background:#fff;border:1.3px solid #111}
+table.res{width:100%;border-collapse:collapse;font-size:10.5px}.res th{background:#111;color:#fff;font-weight:500;padding:4px 3px}
+.res td{border-bottom:1px solid #ccc;padding:3.4px 3px;text-align:center}.res td.t{text-align:left}.res td.r{font-weight:900}
+.res tr.x td{background:#ececec}.res td.d{white-space:nowrap;text-align:left;font-size:10px}
+.lv{display:inline-flex;gap:2px}.lv i{display:inline-block;width:7px;height:7px;border:1.1px solid #111}.lv i.f{background:#111}
+.leg{font-size:9.5px;color:#666;text-align:right;margin-top:4px}
+.link{border:1.5px solid #111;padding:6px 10px;font-size:11.5px;line-height:1.5;display:flex;gap:9px;align-items:center;margin-top:auto}
+.link b{background:#111;color:#fff;padding:2px 7px;font-size:10.5px;white-space:nowrap}
+.fixed .body{display:flex;flex-direction:column}.fixed .inner{display:flex;flex-direction:column;flex:1}
+@font-face{font-family:KaTeX_Math;font-style:italic;font-weight:400;font-display:block;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-Italic.woff2) format("woff2")}@font-face{font-family:KaTeX_Main;font-style:normal;font-weight:400;font-display:block;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.woff2) format("woff2")}.fig svg{width:100%;height:auto}.fig{margin:6px 0 4px;padding:4px 0 2px;background:#fff;border:1px solid #ece9f3;border-radius:8px}.fig .cap{text-align:center;font-size:12.5px;color:#6b6780;margin-top:2px}
+body{background:#cfcfcf;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto;background:#e6e6e6;min-height:100vh;padding:0 12px 24px}
+.top{display:flex;justify-content:space-between;align-items:center;background:#fff;margin:0 -12px;padding:12px 18px 10px;border-bottom:1.5px solid #111}
+.top img{height:32px}.top .bt{font-weight:900;font-size:17px}.top span.r{font-size:11px;color:#666;text-align:right;max-width:60%}
+.nav{display:flex;gap:6px;position:sticky;top:0;background:#e6e6e6;padding:9px 0;z-index:3;margin-bottom:4px}
+.nav a{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:13px;padding:7px 0;border:1.3px solid #111;color:#111;background:#fff}
+.nav a.w{background:#111;color:#fff}
+.sec{border-radius:6px;padding:2px 14px 12px;margin:0 0 12px;scroll-margin-top:56px}
+.s-head{background:#fff;padding-top:10px}
+.s-sum{background:#fff;border-top:5px solid #111}.s-sum .scl,.s-sum .scr{background:#f2f2f2}
+.s-tbl{background:#f7f7f7;border:1.3px solid #111}
+.s-wrong{background:#2a2a2a}.s-wrong>h3{color:#fff}.s-wrong>h3:before{background:#fff}
+.s-wrong .box{border:0}
+.s-right{background:#fff;border:1.3px dashed #111}
+.s-right .good{border:1.2px solid #111}
+.ttl{font-size:30px}.sub{font-size:12.5px}
+h3{font-size:17px;margin:14px 0 9px}
+.box{font-size:15px;line-height:1.8;padding:11px 13px}
+.prob{font-size:14.5px}.pfig img{max-width:70%;max-height:none}
+.c-res td,.res td{font-size:12.5px;padding:6px 4px}.res th{font-size:12px;padding:6px 3px}.res td.d{font-size:11.5px}
+.res td a{color:inherit}
+.st{font-size:12px}.st b{font-size:16px}.lvrow{font-size:12.5px}
+.foot{margin:14px 4px 0;font-size:11.5px;color:#888;display:flex;justify-content:space-between}
+</style></head><body><div class="wrap"><div class="top"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKoAAAA/BAMAAACC805BAAAAGFBMVEUAAAAODAwNCgodaLEQZK0NCwuQyvwdZaxBqNORAAAACHRSTlMB817wEZv8Ww04CocAAASOSURBVHja7ZjPa9tmGMc/kl7JPZTZb2igkCUohl5TgQI5LG3froIexopd6CUw8C6+DQzZH9JDT2UH33vJYMeWeZAdylJmdhoUPLEORiirHFpa15PtHfTDViwv6eyUHfqCjPz68Vff9/v80PO+8GG8ryHUGYAqEGdA9ebX80IYU0z/GH3krx0OF4oqfh9xkeGdc/5C179rFJQwNhesqrsIQP24IoPzHhTc+YLreAw5V+6FMFgoV8sQ98IT/rG+FN+U7eSmXLahWpoVA1/on1g+oF8sJDFQ9v78/HV3wkaGr+O7Xi8Oxl97/Tcc6m/yaVjGVqRIwU2ZSSmltAFdSinlMuvL8SplaWxTgupSPldrR//pqg8gnolhIpD4tMPgNWjnAIY92Y+4Cish1+31enCovcnVtdZEtQAIt+KpEdeePwhUaMNQSoSUqXXICABNpsvJQ7X6N8R+rNQg9pnNHvAdDtDpMOh0UvMSVDL6DXNRa82/Hm9HoI8O4nh1BEwE2oRe61zjB4BRMZAykD5mOQfV6heMWID9NAnaYaRDbDuOuktd9ros24B/KQgqHVQYVKYDoI6xNZUZmly20WM1NSkrRDFQlbKSfJqRrNUJbcdc+zQG1PBge3dTpN4Kj2QRDYCK4MdkDVzfg2+hDR9TfEUXtGC6zlngNKgphBIOaRnQoyAFMGVJk5WIqxnTukMUqNWlTLymXHcQRhv2G5dfhobXSh0bSFl8DqCfp6RFDoK/Y1oPYh+2hrnVxYLwCTR3Hxm4g4cTFp1UDM2n9CriYk/8vFe6PWplF64lvrrPjaMD68uDgfdzF+0gmq2m1qMusuiD7a+/eo42riQBehEIkNqLKQX6KCeEbwaluy2h4lAiQyHwAX+6kg6PPK8I3tU8X0EDy9gUhtEQrlWvRTVuXd4uV+Xtsg3cqQA51WXmqINwFRaG6wqhdp3oOaDJ6AKQS5n6mqJGhUAuTXmrjzDaAxCXEaHab+W3H98D/Hbqd4HVJAw3gfDC9ce0EG6ebUvPxziSUk4Us0kBYHPMXri5CmSFPPZ1Ogv6cT2qIVQIhFg7OQpocpxpJytgARYHCghbAKpNM0eBpFyf8s3dhNqTK+3x9OCru9O2F5yJNJ1+pnYMdaeJ1WcCtJV6axREF8DTp1ldO1mfrb3IPqYGdVyVeCiK3Xm7DKuJ1S9MpKcwFtBrWVCnkOQtC2i1RfzO4m3hLf14cts4Opiba406GFtQS2Vlfl2x7oMa94EqTLqNk4c98ZlFbWbzSOwbSbdx4jCjeuvkl0HUjc3YWQLlNk671KixMPMUuA/gRInoqfDmS3HvtKgbAKzO3mUkzlKuk3WVXoYypqmj25TRTUw9msHU0fUKFXtGrx07y7tpdFHHVPUxO6ysAr7ZYW2VVWDIZyusGmDs6b/4szt4i4IbHML1u9mqdGstWuwatwCcDTbWsKENGyvYq9jPZm5eG1gUDNcpqJmxqtvvviVu1MHzFLNAdfT/stGOnOXNzhf73VF3rX+DnGu/9XDhqP0FbobHqM5ZHLYUzuKw5awOhj6cjf3/xz9HjjEAPVL+xwAAAABJRU5ErkJggg==" alt="유진수학"><span class="r">책복습 4. 복소수</span></div><section class="sec s-head"><div><div class="ttl">과제 풀이 <b>피드백</b></div><div class="sub">책복습 4. 복소수 · 분당_2026_예비고1_M반 · 2026-12-07 4. 복소수 · 제출 2026-12-10 17:05</div><div class="stats"><div class="stat k">잘한 문제<b>28</b></div><div class="stat">점검 필요<b>9</b></div><div class="stat">틀린 문제<b>0</b></div></div></div></section><div class="nav"><a class=w href="#wrong">틀린 문제</a><a href="#right">맞은 문제</a></div><section class="sec s-right" id="right"><h3 class="right">맞은 문제 풀이 점검</h3><div class="box good"><div class="lab">풀이과정에 문제가 없습니다. 잘했습니다!</div><div class="chips"><span class="chip">1번</span><span class="chip">2번</span><span class="chip">3번</span><span class="chip">4번</span><span class="chip">5번</span><span class="chip">6번</span><span class="chip">7번</span><span class="chip">8번</span><span class="chip">9번</span><span class="chip">10번</span><span class="chip">11번</span><span class="chip">12번</span><span class="chip">13번</span><span class="chip">16번</span><span class="chip">17번</span><span class="chip">20번</span><span class="chip">22번</span><span class="chip">23번</span><span class="chip">24번</span><span class="chip">25번</span><span class="chip">26번</span><span class="chip">29번</span><span class="chip">30번</span><span class="chip">31번</span><span class="chip">32번</span><span class="chip">34번</span><span class="chip">36번</span><span class="chip">37번</span></div></div><div class="box check" id="q14"><span class="no">14번</span><div><span class="m" data-t="(1-2i)x+(3+5i)y=4+3i"></span> 까지만 적고 멈췄습니다</div><div class="b">좌변을 (실수부분)<span class="m" data-t="+"></span>(허수부분)<span class="m" data-t="i"></span> 꼴로 정리해 <span class="m" data-t="x+3y=4"></span>, <span class="m" data-t="-2x+5y=3"></span> 을 세우는 복소수가 서로 같을 조건의 과정을 고려하여 풀었는지 점검해 주세요.</div></div><div class="box check" id="q15"><span class="no">15번</span><div><span class="m" data-t="\bar{z}^2=3-4i"></span> 까지만 적혀 있습니다</div><div class="b"><span class="m" data-t="(z\bar{z})^2=z^2\cdot\bar{z}^2=(3+4i)(3-4i)=25"></span> 이고 <span class="m" data-t="z\bar{z}\ge 0"></span> 이므로 <span class="m" data-t="z\bar{z}=5"></span> 라는 과정을 고려하여 풀었는지 점검해 주세요.</div></div><div class="box check" id="q18"><span class="no">18번</span><div>켤레 관계를 바꿔 적은 데서 풀이가 멈췄습니다</div><div class="b"><span class="m" data-t="\alpha\bar{\beta}=1"></span> 의 양변에 켤레를 취해 <span class="m" data-t="\bar{\alpha}\beta=1"></span>, 즉 <span class="m" data-t="\beta=\dfrac{1}{\bar{\alpha}}"></span> 로 놓으면 구하는 식이 주어진 식과 같은 꼴이 된다는 과정을 고려하여 풀었는지 점검해 주세요.</div></div><div class="box check" id="q19"><span class="no">19번</span><div>ㄷ에서 <span class="m" data-t="\bar{z}-z=\dfrac{1}{z}-\dfrac{1}{\bar{z}}"></span> 까지 적었습니다</div><div class="b"><span class="m" data-t="(z-\bar{z})\left(1-\dfrac{1}{z\bar{z}}\right)=0"></span> 으로 묶고 <span class="m" data-t="b\ne0"></span> 이라 <span class="m" data-t="z\ne\bar{z}"></span> 이므로 <span class="m" data-t="z\bar{z}=1"></span> 이라는 과정을 고려하여 풀었는지 점검해 주세요.</div></div><div class="box check" id="q21"><span class="no">21번</span><div><span class="m" data-t="k&lt;-\dfrac{1}{4}"></span> 까지 잘 구했습니다</div><div class="b"><span class="m" data-t="z"></span>, <span class="m" data-t="\bar{z}"></span> 가 <span class="m" data-t="x^2-x-k=0"></span> 의 두 근이므로 <span class="m" data-t="z\bar{z}=-k&gt;\dfrac{1}{4}"></span> 이 되어 ㄷ이 거짓이라는 연결을 고려하여 풀었는지 점검해 주세요.</div></div><div class="box check" id="q27"><span class="no">27번</span><div><span class="m" data-t="(-2)^n i^n=2^n i"></span> 까지 적고 답을 썼습니다</div><div class="b"><span class="m" data-t="(-i)^n=i"></span> 를 만족하는 <span class="m" data-t="n"></span> 이 <span class="m" data-t="n=4k+3"></span> 꼴이고 100 이하에서 25개라는 과정을 고려하여 풀었는지 점검해 주세요.</div></div><div class="box check" id="q28"><span class="no">28번</span><div><span class="m" data-t="z^3=\dfrac{-4}{4}=-1"></span> 로 계산했습니다</div><div class="b"><span class="m" data-t="z=\dfrac{-1+\sqrt{3}i}{2}"></span> 는 <span class="m" data-t="2z+1=\sqrt{3}i"></span> 를 제곱하면 <span class="m" data-t="z^2+z+1=0"></span> 이므로 <span class="m" data-t="z^3=1"></span> 입니다. 이번에는 2010 이 6 의 배수라 답이 같았지만, <span class="m" data-t="z^2+z+1=0"></span> 을 먼저 만드는 과정을 고려하여 풀었는지 점검해 주세요.</div></div><div class="box check" id="q33"><span class="no">33번</span><div><span class="m" data-t="\alpha^3+\beta^3=0"></span>, <span class="m" data-t="\beta^4-\alpha^4"></span> 등 계산이 흩어져 있어 답까지의 연결이 보이지 않습니다</div><div class="b"><span class="m" data-t="\alpha\beta=1"></span> 로 각 항을 <span class="m" data-t="\alpha^k"></span> 또는 <span class="m" data-t="\beta^k"></span> 하나로 줄이고 <span class="m" data-t="\alpha^6=\beta^6=-1"></span> 주기로 묶어 지우면 <span class="m" data-t="\alpha+\beta=\sqrt{3}"></span> 만 남는다는 과정을 고려하여 풀었는지 점검해 주세요.</div></div><div class="box check" id="q35"><span class="no">35번</span><div><span class="m" data-t="a+b-2\sqrt{ab}"></span> 로 부호를 바꾼 것은 맞습니다</div><div class="b"><span class="m" data-t="a+b=-3&lt;0"></span>, <span class="m" data-t="ab=1&gt;0"></span> 에서 <span class="m" data-t="a&lt;0"></span>, <span class="m" data-t="b&lt;0"></span> 이므로 <span class="m" data-t="\sqrt{a}\sqrt{b}=-\sqrt{ab}"></span> 라는 근거를 적었는지 점검해 주세요.</div></div></section><section class="sec s-wrong" id="wrong"><h3 class="wrong">틀린 문제 풀이 점검</h3><div class="box none">틀린 문제가 없습니다.</div></section><div class="foot"><span>유진수학 · 과제 풀이 피드백</span><span>유진수T</span></div></div><script>addEventListener('DOMContentLoaded',()=>document.querySelectorAll('.m').forEach(e=>{try{katex.render(e.dataset.t,e,{throwOnError:false})}catch(x){e.textContent=e.dataset.t}}))</script></body></html>
