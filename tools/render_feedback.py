@@ -1,17 +1,26 @@
-"""과제 피드백 글(● 섹션 / ▷ 항목) → 휴대폰 화면용 이미지 여러 장 (클라우드용).
+"""과제·테스트 피드백 글 → 대치온 피드백 칸용 그림 (클라우드용).
 
-원본: data/homework-feedback-image/render_feedback.py 의 parse() + render_feedback_mobile.py 의 디자인·나누기(그대로).
-AI 없이 글을 칸에 나눠 담는다(내용 추가·수정 없음). 폭 400px·높이 711px(9:16) 페이지, 2배율 WebP(quality 85).
-학생 이름은 기본으로 넣지 않는다(--no-name 기본 켬; 공개 주소에 잠깐 올라가므로). 넣으려면 --show-name.
-2026-12-07: 기본 900x1600(대치온 저장 한도 긴 쪽 1600px에 맞춤)·품질 95, 장을 묶지 않는다. 5장 넘으면 write_feedback 을 5장씩 여러 번(그림은 더해짐).
-사용: python render_feedback.py <입력.json> <출력폴더> [--format webp|png] [--scale 2] [--show-name] [--max-images 5]
-2026-12-08: 테스트 피드백(실전TEST '[총평]'·동형 '[동형모의고사 N회 총평]' + '■ 틀린/맞은 …' 섹션)도 같은 입력으로 받는다(is_test 자동 판별).
-  요약(only=summary) = 점수·맞힌 문항·틀린 문항 수 + 총평 + 틀린 문항 번호 칩. 전체 페이지 = 총평 + 문항별 카드(그림 줄 포함).
-입력: [{"id": "scoreId", "student": "이름(선택)", "title": "과제명", "sub": "강의 · 차시 · 제출 시각", "feedback": "피드백 글 원문", "only": "wrong"(선택)}]
-  only="wrong": 요약 칸은 전체 글 기준, 그림에는 '틀린 문제' 섹션만(맞은 문제는 대치온 피드백 글 칸에 글로 — 2026-12-07).
-출력(표준출력): {"scoreId": ["<출력폴더>/scoreId_01.webp", ...]} JSON  (파일 이름에도 학생 이름 없음)
+2026-12-10 v3 흑백 디자인(선생님 확정 "이 시안으로 테스트 피드백, 과제 피드백 프로그램을 전부 바꾸고, 앞으로 보는 테스트 및 과제 피드백에만 양식을 적용"):
+  - 유진수학 마크(tools/logo.png), 흑백 카드, 섹션마다 다른 배경.
+  - 글 속 $...$ 는 KaTeX 수식 폰트로 그린다(본문과 같은 em → 수식 숫자 높이가 한글의 약 90%).
+  - 테스트 문항 문단의 '[문제] …' 줄은 문제 상자, 바로 뒤의 '(가) …'·'ㄱ. …'·'① …' 줄은 조건 상자, '[문제그림] <주소>' 는 그림.
+  - 테스트 요약(only=summary)에 rec["exam"] 이 있으면 2장 고정(각 900x1600): 1장 총평(기본 통계·난이도별 맞은 문항·총평 글),
+    2장 문항별 결과(번호·유형·난이도 1~5단계·결과). 응시 5명 미만이면 평균·최고 점수만, 5명 이상이면 상위 10% 평균·표준편차까지.
+    rec["exam"] 이 없으면 예전처럼 요약 1장(점수·맞힌 문항·틀린 문항 번호).
+  - 과제 요약(only=summary)은 1장(잘한 문제·점검 필요·틀린 문제 수와 번호).
+이전 판(v2 보라색)은 저장소 기록에 남아 있다. 이미 저장된 피드백은 다시 만들지 않는다.
+
+입력: [{"id": "scoreId", "student": "이름(선택)", "title": "과제명", "sub": "강의 · 차시 · 제출 시각", "feedback": "피드백 글 원문",
+        "only": "summary"|"wrong"(선택), "exam": {테스트 구조(선택)}}]
+  exam = {"label": "대진여고 5회차 · 공통수학2",
+          "questions": [{"no": 1, "type": "유형(짧게)", "level": 1~5(선택), "ok": true|false}],
+          "stats": {"score": 48.6, "full": 100, "rank": 5, "n": 32, "avg": 38.8, "top10": 69.5, "sd": 17.8, "max": 73.9}}
+  stats 계산법: 같은 날·같은 시험을 본 모든 반 점수(0점 포함), 상위 10% = 상위 ceil(n×0.1)명 평균, 표준편차 = 모표준편차.
+출력(표준출력): {"scoreId": ["<출력폴더>/scoreId_01.webp", ...]} JSON  (파일 이름에 학생 이름 없음)
+사용: python render_feedback.py <입력.json> <출력폴더> [--format webp|png] [--scale 2] [--show-name] [--katex DIR]
 """
 import argparse
+import base64
 import html
 import json
 import re
@@ -19,22 +28,42 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FONT_FAMILY, FONT_LINK, WAIT_FONTS, add_common_args, launch, save_image  # noqa: E402
+from common import FONT_FAMILY, WAIT_FONTS, add_common_args, katex_dir, launch, save_image  # noqa: E402
 from figures import CSS as FIG_CSS, FIG, figure_html  # noqa: E402
 
 E = html.escape
 NUM = re.compile(r'(\d+)번')
-W, H = 450, 800  # 2026-12-07: 400x711 → 450x800(한 장에 더 담음, 대치온 10장·1600px 한도), 2배 = 900x1600
+W, H = 450, 800  # 2배 = 900x1600 (대치온 저장 한도 긴 쪽 1600px)
+HERE = Path(__file__).resolve().parent
+FONT_LINK = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+             '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+             '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=block" rel="stylesheet">')
+BRAND = '유진수학'
+
+
+def logo_uri():
+    f = HERE / 'logo.png'
+    return 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() if f.exists() else ''
+
+
+def tx(s):
+    """글 → HTML. $...$ 는 KaTeX 자리(.m), 나머지는 이스케이프. 줄바꿈은 <br>."""
+    out = []
+    for i, part in enumerate(re.split(r'(\$[^$\n]+\$)', str(s))):
+        if i % 2:
+            out.append(f'<span class="m" data-t="{E(part[1:-1], quote=True)}"></span>')
+        else:
+            out.append(E(part).replace('\n', '<br>'))
+    return ''.join(out)
 
 
 def parse(text):
-    """→ [(섹션제목, [항목...])], 항목 = dict(kind, nums, a, b, text)  (render_feedback.py 원본과 같음)"""
+    """과제 글 → [(섹션제목, [항목...])], 항목 = dict(kind, nums, a, b, text, figs)"""
     sections, cur = [], None
     for para in re.split(r'\n\s*\n', text.replace('\r', '').strip()):
         p = para.strip()
         if not p:
             continue
-        # 2026-12-06: 문단 안의 '[그래프] {…}'·'[벤다이어그램] {…}' 줄은 그 항목 상자 안 그림으로(그림 줄만 있는 문단은 앞 항목에 붙음)
         figs = [ln.strip() for ln in p.split('\n') if FIG.match(ln)]
         if figs:
             p = '\n'.join(ln for ln in p.split('\n') if not FIG.match(ln)).strip()
@@ -67,85 +96,19 @@ def parse(text):
     return sections
 
 
-CSS = f"""
-*{{box-sizing:border-box}}
-body{{margin:0;background:#e9e6f2;font-family:{FONT_FAMILY};color:#1f1d2b;word-break:keep-all}}
-.page{{width:{W}px;height:{H}px;background:#fff;padding:20px 18px 14px;display:flex;flex-direction:column;margin:0 0 12px;overflow:hidden}}
-.body{{flex:1;overflow:hidden}}
-.pfoot{{display:flex;justify-content:space-between;font-size:11.5px;color:#9a97a8;padding-top:6px;border-top:1px solid #eee}}
-.mini{{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:12.5px;color:#7a7690}}
-.mini b{{color:#5b3a9e}}
-.tag{{display:inline-block;background:#5b3a9e;color:#fff;font-weight:700;border-radius:7px;padding:4px 10px;font-size:14px}}
-.ttl{{font-size:21px;font-weight:800;margin:10px 0 2px}}
-.who{{font-size:15px;color:#555}}.who b{{color:#5b3a9e;font-size:17px}}
-.sub{{font-size:12px;color:#8a879a;margin:4px 0 12px}}
-.stats{{display:flex;gap:6px;margin:0 0 4px}}
-.stat{{flex:1;border-radius:9px;padding:8px 9px;font-size:12px;color:#555;background:#f6f6f8;border:1px solid #e3e3e8;line-height:1.3}}
-.stat b{{display:block;font-size:22px;color:#1f1d2b;margin-top:2px}}
-.stat.g b{{color:#5b3a9e}}.stat.c b{{color:#c27a00}}.stat.r b{{color:#d9485f}}
-h3{{font-size:17px;margin:14px 0 8px;display:flex;align-items:center;gap:7px}}
-h3:before{{content:"";width:5px;height:18px;border-radius:3px;background:var(--c)}}
-.right{{--c:#5b3a9e}}.wrong{{--c:#d9485f}}
-.box{{border-radius:9px;padding:9px 12px;font-size:15px;line-height:1.55;margin:0 0 7px}}
-.good{{background:#f8f5fd;border:1px solid #e1d6f3}}.good .lab{{font-weight:700;color:#5b3a9e;margin-bottom:7px;font-size:15px}}
-.chips{{display:flex;flex-wrap:wrap;gap:5px}}
-.chip{{background:#fff;border:1px solid #cbb9ea;color:#5b3a9e;border-radius:13px;padding:1px 9px;font-size:14px;font-weight:600}}
-.no{{display:inline-block;border-radius:6px;color:#fff;font-weight:700;font-size:14px;padding:2px 9px;margin-bottom:6px}}
-.check{{background:#fff9ec;border:1px solid #f1d9a6}}.check .no{{background:#c27a00}}
-.miss{{background:#fff4f5;border:1px solid #f4c7cf}}.miss .no{{background:#d9485f}}
-.b{{margin-top:7px;padding-top:7px;border-top:1px dashed var(--d)}}
-.check{{--d:#e8c98a;--k:#c27a00}}.miss{{--d:#f0b3be;--k:#d9485f}}
-.b:before{{content:'점검 ▸ ';font-weight:700;color:var(--k)}}
-.note{{background:#f6f6f8;border:1px solid #e3e3e8;color:#444}}.note .chips{{margin-bottom:6px}}.note .chip{{border-color:#c9c9d2;color:#555}}
-.none{{background:#f6f6f8;border:1px solid #e3e3e8;color:#666}}
-.slab{{font-weight:700;font-size:14px;margin-bottom:6px;color:var(--k)}}
-.check .chip{{border-color:#e8c98a;color:#9a6200}}.miss .chip{{border-color:#f0b3be;color:#c53a50}}
-.sum{{--c:#1f1d2b}}.sumbox{{background:#f8f5fd;border:1px solid #e1d6f3;color:#2a2838}}
-.hd{{font-weight:600;font-size:13px;color:#7a7690;margin:0 0 4px}}
-""" + FIG_CSS
-
-# 페이지 나누기는 브라우저에서 실제 높이로 한다(글꼴을 다 받은 뒤).
-JS = WAIT_FONTS + """
-(async()=>{
- await __waitFonts();
- const src=[...document.querySelectorAll('#src > *')];const out=document.getElementById('out');src.forEach(e=>e.remove());
- const head=document.getElementById('meta').dataset;let pages=[];
- const miniHtml=head.student?`<b>${head.student}</b> 학생 · ${head.title}`:`<b>과제 풀이 피드백</b> · ${head.title}`;
- function newPage(first){const p=document.createElement('div');p.className='page';
-  p.innerHTML=(first?'':`<div class="mini">${miniHtml}</div>`)+'<div class="body"></div><div class="pfoot"><span>유진수T · 매시브</span><span class="pn"></span></div>';
-  out.appendChild(p);pages.push(p);return p.querySelector('.body');}
- const fits=b=>head.summary==='1'||b.scrollHeight<=b.clientHeight+1; // 요약은 한 장(높이는 내용만큼)
- let body=newPage(true);let sec=null;
- function place(el){
-  body.appendChild(el);if(fits(body))return;
-  // 칩 상자는 칩을 나눠 다음 장으로
-  const chips=el.querySelector('.chips');
-  if(chips&&chips.children.length>1){const rest=el.cloneNode(true);const rc=rest.querySelector('.chips');rc.innerHTML='';
-   const lab=rest.querySelector('.lab');if(lab)lab.textContent+=' (이어서)';
-   while(!fits(body)&&chips.children.length>1){rc.prepend(chips.lastElementChild);}
-   if(!fits(body)){el.remove();}else{body=newPage(false);if(sec)body.appendChild(sec.cloneNode(true));place(rest);return;}
-  } else el.remove();
-  const last=body.lastElementChild;if(last&&last.classList.contains('sec'))last.remove(); // 장 끝에 소제목만 남지 않게
-  body=newPage(false);if(sec&&!el.matches('h3'))body.appendChild(sec.cloneNode(true));body.appendChild(el);
- }
- for(const el of src){if(el.matches('h3')){sec=el.cloneNode(true);const h=el.cloneNode(true);h.classList.add('sec');place(h);continue;}place(el);}
- pages.forEach((p,i)=>{p.querySelector('.pn').textContent=`${i+1} / ${pages.length}`;});
- document.body.dataset.pages=pages.length;
-})();
-"""
-
-
 TEST_HEAD = re.compile(r'^(\d+)번\s*([^\n]*?)(?:\s*:\s+|\n)(.+)$', re.S)
+COND = re.compile(r'^\s*(\((?:가|나|다|라|마)\)|[ㄱㄴㄷㄹㅁ]\.|[①②③④⑤])\s*(.*)$')
+PROB = re.compile(r'^\s*\[문제\]\s*(.*)$')
+PIMG = re.compile(r'^\s*\[문제그림\]\s*(\S+)\s*$')
 
 
 def is_test(text):
-    """테스트 피드백 글인가(2026-12-08: 실전TEST '[총평]'·동형 '[동형모의고사 N회 총평]', 섹션 '■ …')."""
     t = text.replace('\r', '')
     return bool(re.search(r'^\[[^\]\n]*총평\]', t, re.M) or re.search(r'^■', t, re.M))
 
 
 def parse_test(text):
-    """테스트 피드백 글 → [(섹션제목, 종류 sum|wrong|right, [항목...])], 항목 = dict(no, head, text, figs) 또는 dict(text, figs)."""
+    """테스트 글 → [(섹션제목, 종류 sum|wrong|right, [항목...])], 항목 = dict(no, head, text, figs) 또는 dict(text, figs)."""
     secs, cur = [], None
     for para in re.split(r'\n\s*\n', text.replace('\r', '').strip()):
         p = para.strip()
@@ -181,35 +144,240 @@ def parse_test(text):
     return secs
 
 
+def split_problem(text):
+    """문항 본문 → (문제 HTML, 설명 글). '[문제]' 줄이 없으면 문제 HTML 은 빈 글."""
+    lines = text.split('\n')
+    prob, conds, imgs, rest, state = [], [], [], [], 'none'
+    for ln in lines:
+        mp, mc, mi = PROB.match(ln), COND.match(ln), PIMG.match(ln)
+        if mp:
+            prob.append(mp.group(1))
+            state = 'prob'
+        elif mi and state in ('prob', 'cond'):
+            imgs.append(mi.group(1))
+        elif mc and state in ('prob', 'cond'):
+            conds.append((mc.group(1), mc.group(2)))
+            state = 'cond'
+        elif state == 'cond' and not rest and ln.strip().startswith('[문제끝]'):
+            state = 'done'
+        elif state == 'prob' and ln.strip() and not rest and ln.startswith(' '):
+            prob.append(ln.strip())
+        else:
+            if ln.strip():
+                rest.append(ln)
+            if state in ('prob', 'cond'):
+                state = 'done'
+    if not prob:
+        return '', text
+    h = f'<div class="prob"><span class="plab">문제</span>{tx(" ".join(prob))}'
+    if imgs:
+        h += ''.join(f'<div class="pfig"><img src="{E(u, quote=True)}" alt=""></div>' for u in imgs)
+    if conds:
+        h += '<div class="cond">' + ''.join(f'<div class="r"><span class="k">{E(k)}</span><span>{tx(v)}</span></div>' for k, v in conds) + '</div>'
+    return h + '</div>', '\n'.join(rest)
+
+
+def lvbox(level):
+    if not level:
+        return ''
+    level = int(level)
+    return (f'<span class="lv">{"<i class=f></i>" * level}{"<i></i>" * (5 - level)}</span> {level}단계')
+
+
+def stat_card(exam, nq_total=None):
+    st = exam.get('stats') or {}
+    qs = exam.get('questions') or []
+    if not st and not qs:
+        return ''
+    out = ''
+    if st:
+        n = st.get('n')
+        rank = f"{st['rank']}등" if st.get('rank') else '<span class="na">—</span>'
+        okc = sum(1 for q in qs if q.get('ok'))
+        left = [f'<div class="st"><span>내 점수</span><b>{st.get("score", "-"):g}점<small> / {st.get("full", 100):g}점</small></b></div>'
+                if isinstance(st.get('score'), (int, float)) else '',
+                f'<div class="st"><span>내 등수</span><b>{rank}<small> / {n}명</small></b></div>' if n else '',
+                f'<div class="st"><span>맞힌 문항</span><b>{okc}<small> / {len(qs)}</small></b></div>' if qs else '']
+        right = []
+        if isinstance(st.get('avg'), (int, float)):
+            right.append(f'<div class="st"><span>평균</span><b>{st["avg"]:g}점</b></div>')
+        # 2026-12-10 선생님: 응시 5명 미만이면 평균·최고 점수만, 5명 이상이면 상위 10% 평균·표준편차도
+        if n and n >= 5:
+            if isinstance(st.get('top10'), (int, float)):
+                right.append(f'<div class="st"><span>상위 10% 평균</span><b>{st["top10"]:g}점</b></div>')
+            if isinstance(st.get('sd'), (int, float)):
+                right.append(f'<div class="st"><span>표준편차</span><b>{st["sd"]:g}점</b></div>')
+        if isinstance(st.get('max'), (int, float)):
+            right.append(f'<div class="st"><span>최고 점수</span><b>{st["max"]:g}점</b></div>')
+        out += f'<div class="sc"><div class="scl">{"".join(left)}</div>' + (f'<div class="scr">{"".join(right)}</div>' if right else '') + '</div>'
+    if qs and any(q.get('level') for q in qs):
+        bars = ''
+        for lv in range(1, 6):
+            t = [q for q in qs if int(q.get('level') or 0) == lv]
+            c = sum(1 for q in t if q.get('ok'))
+            w = round(100 * c / len(t)) if t else 0
+            bars += (f'<div class="lvrow"><span class="lvn">{lv}단계</span><span class="bar"><i style="width:{w}%"></i></span>'
+                     f'<span class="lvc">{c if t else "-"}<small>/{len(t)}</small></span></div>')
+        out += f'<div class="lvcard"><div class="lvt">난이도별 맞은 문항</div>{bars}</div>'
+    return out
+
+
+def result_table(exam):
+    qs = exam.get('questions') or []
+    if not qs:
+        return ''
+    has_lv = any(q.get('level') for q in qs)
+    rows = ''.join(
+        f'<tr class="{"" if q.get("ok") else "x"}"><td class="n">{E(str(q["no"]))}</td><td class="t">{E(q.get("type", ""))}</td>'
+        + (f'<td class="d">{lvbox(q.get("level"))}</td>' if has_lv else '')
+        + f'<td class="r">{"○" if q.get("ok") else "×"}</td></tr>' for q in qs)
+    head = '<tr><th>번호</th><th>유형</th>' + ('<th>난이도</th>' if has_lv else '') + '<th>결과</th></tr>'
+    leg = ('칸 수 = 난이도 1~5단계 · ' if has_lv else '') + '회색 줄은 틀린 문항'
+    return f'<table class="res">{head}{rows}</table><div class="leg">{leg}</div>'
+
+
+CSS = f"""
+*{{box-sizing:border-box}}
+body{{margin:0;background:#d9d9d9;font-family:{FONT_FAMILY};color:#111;word-break:keep-all}}
+.katex{{font-size:1em;line-height:1}}
+.page{{width:{W}px;height:{H}px;background:#fff;padding:16px 20px 12px;display:flex;flex-direction:column;margin:0 0 12px;overflow:hidden}}
+.body{{flex:1;overflow:hidden}}
+.ph{{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #111;padding-bottom:7px;margin-bottom:10px}}
+.ph img{{height:28px}}.ph .bt{{font-weight:900;font-size:15px}}.ph span.r{{font-size:10px;color:#666;text-align:right;max-width:60%}}
+.pfoot{{display:flex;justify-content:space-between;font-size:10px;color:#999;padding-top:6px;border-top:1px solid #ddd}}
+.ttl{{font-weight:300;font-size:24px;line-height:1.2;margin:4px 0 4px;letter-spacing:-1px}}.ttl b{{font-weight:900}}
+.ttl small{{float:right;font-size:11px;font-weight:400;color:#777;margin-top:10px;letter-spacing:0}}
+.sub{{font-size:11px;color:#555;margin:0 0 10px}}
+.stats{{display:flex;gap:6px;margin:0 0 8px}}
+.stat{{flex:1;border:1.5px solid #111;text-align:center;padding:6px 0;font-size:10.5px}}.stat b{{display:block;font-size:21px;font-weight:900}}
+.stat.k{{background:#111;color:#fff}}
+h3{{font-size:14px;font-weight:900;margin:10px 0 7px;display:flex;align-items:center;gap:7px}}
+h3:before{{content:"";width:9px;height:9px;background:#111;display:inline-block}}
+.box{{padding:9px 11px;font-size:13px;line-height:1.7;margin:0 0 7px;border-radius:5px}}
+.sumbox{{background:#f2f2f2}}
+.good{{background:#fff;border:1.3px dashed #111}}.good .lab{{font-weight:700;margin-bottom:6px}}
+.chips{{display:flex;flex-wrap:wrap;gap:5px}}
+.chip{{background:#fff;border:1.2px solid #111;padding:0 8px;font-size:12px;font-weight:700}}
+.miss .chip{{background:#111;color:#fff}}
+.no{{display:inline-block;background:#111;color:#fff;font-weight:700;font-size:12.5px;padding:1px 8px;margin:0 6px 6px 0}}
+.miss{{background:#fff;border:1.5px solid #111}}
+.check{{background:#f2f2f2;border:1px solid #cfcfcf}}.check .no{{background:#fff;color:#111;border:1.2px solid #111}}
+.b{{margin-top:6px;padding-top:6px;border-top:1px dashed #999}}.b:before{{content:'점검 ▸ ';font-weight:700}}
+.note,.none{{background:#f2f2f2;color:#333}}.note .chips{{margin-bottom:6px}}
+.slab{{font-weight:700;font-size:12.5px;margin-bottom:6px}}
+.hd{{font-size:10.5px;color:#666;margin:0 0 5px}}
+.prob{{background:#f2f2f2;padding:8px 10px;margin:0 0 7px;font-size:12.5px;line-height:1.7;overflow:hidden}}
+.plab{{display:inline-block;font-size:10px;font-weight:700;border:1px solid #111;padding:0 5px;margin-right:6px;background:#fff}}
+.cond{{border:1.3px solid #111;background:#fff;padding:6px 10px;margin:6px 0 2px}}
+.cond .r{{display:flex;gap:6px;line-height:1.8}}.cond .k{{flex:none;min-width:20px}}
+.pfig{{text-align:center;margin:5px 0}}.pfig img{{max-width:60%;max-height:170px}}
+.ex{{border-left:3px solid #111;padding-left:9px}}
+.sc{{display:flex;gap:7px;margin:0 0 8px}}.scl,.scr{{flex:1;background:#fff;padding:5px 10px;display:flex;flex-direction:column;justify-content:center}}
+.st{{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid #ddd;font-size:11px;color:#444}}.st:last-child{{border-bottom:0}}
+.st b{{font-size:14.5px;color:#111}}.st small{{font-size:10.5px;font-weight:400;color:#555}}.na{{color:#999}}
+.lvcard{{border:1.5px solid #111;background:#fff;padding:7px 11px 5px;margin-bottom:6px}}.lvt{{font-size:11.5px;font-weight:700;margin-bottom:4px}}
+.lvrow{{display:flex;align-items:center;gap:9px;padding:2px 0;font-size:11.5px}}.lvn{{width:36px}}
+.bar{{flex:1;height:8px;background:#e4e4e4;position:relative}}.bar i{{position:absolute;left:0;top:0;bottom:0;background:#111}}
+.lvc{{width:38px;text-align:right;font-weight:700}}.lvc small{{font-weight:400;color:#666}}
+.card{{border-radius:6px;padding:2px 12px 10px;margin-bottom:9px}}.c1{{background:#f2f2f2;border-top:4px solid #111}}
+.c1 .p{{font-size:12px;line-height:1.7;margin:7px 0 0}}.c3{{background:#fff;border:1.3px solid #111}}
+table.res{{width:100%;border-collapse:collapse;font-size:10.5px}}.res th{{background:#111;color:#fff;font-weight:500;padding:4px 3px}}
+.res td{{border-bottom:1px solid #ccc;padding:3.4px 3px;text-align:center}}.res td.t{{text-align:left}}.res td.r{{font-weight:900}}
+.res tr.x td{{background:#ececec}}.res td.d{{white-space:nowrap;text-align:left;font-size:10px}}
+.lv{{display:inline-flex;gap:2px}}.lv i{{display:inline-block;width:7px;height:7px;border:1.1px solid #111}}.lv i.f{{background:#111}}
+.leg{{font-size:9.5px;color:#666;text-align:right;margin-top:4px}}
+.link{{border:1.5px solid #111;padding:6px 10px;font-size:11.5px;line-height:1.5;display:flex;gap:9px;align-items:center;margin-top:auto}}
+.link b{{background:#111;color:#fff;padding:2px 7px;font-size:10.5px;white-space:nowrap}}
+.fixed .body{{display:flex;flex-direction:column}}.fixed .inner{{display:flex;flex-direction:column;flex:1}}
+""" + FIG_CSS
+
+# 페이지 나누기·고정 장 맞춤은 브라우저에서 실제 높이로 한다(글꼴·수식을 다 그린 뒤).
+JS = WAIT_FONTS + """
+(async()=>{
+ try{document.querySelectorAll('.m').forEach(e=>{try{katex.render(e.dataset.t,e,{throwOnError:false})}catch(x){e.textContent=e.dataset.t}})}catch(x){document.querySelectorAll('.m').forEach(e=>e.textContent=e.dataset.t)}
+ await __waitFonts();
+ const out=document.getElementById('out');const head=document.getElementById('meta').dataset;let pages=[];
+ const ph=`<div class="ph">${head.logo?`<img src="${head.logo}" alt="">`:'<span class="bt">유진수학</span>'}<span class="r">${head.label}</span></div>`;
+ function newPage(fixed){const p=document.createElement('div');p.className='page'+(fixed?' fixed':'');
+  p.innerHTML=ph+'<div class="body"></div><div class="pfoot"><span>유진수학 · '+head.kind+'</span><span class="pn"></span></div>';
+  out.appendChild(p);pages.push(p);return p.querySelector('.body');}
+ const fixedSrc=[...document.querySelectorAll('#src > .fixedpage')];
+ if(fixedSrc.length){ // 요약 고정 장: 장마다 내용이 넘치면 글자를 조금씩 줄여 맞춘다
+  for(const fp of fixedSrc){const b=newPage(true);const inner=document.createElement('div');inner.className='inner';b.appendChild(inner);
+   while(fp.firstChild)inner.appendChild(fp.firstChild);
+   let fs=1;while(b.scrollHeight>b.clientHeight+1&&fs>0.62){fs-=0.03;inner.style.zoom=fs;}}
+ } else {
+ const src=[...document.querySelectorAll('#src > *')];src.forEach(e=>e.remove());
+ const fits=b=>head.summary==='1'||b.scrollHeight<=b.clientHeight+1;
+ let body=newPage(false);let sec=null;
+ function place(el){
+  body.appendChild(el);if(fits(body))return;
+  const chips=el.querySelector('.chips');
+  if(chips&&chips.children.length>1){const rest=el.cloneNode(true);const rc=rest.querySelector('.chips');rc.innerHTML='';
+   const lab=rest.querySelector('.lab,.slab');if(lab)lab.textContent+=' (이어서)';
+   while(!fits(body)&&chips.children.length>1){rc.prepend(chips.lastElementChild);}
+   if(!fits(body)){el.remove();}else{body=newPage(false);if(sec)body.appendChild(sec.cloneNode(true));place(rest);return;}
+  } else el.remove();
+  const last=body.lastElementChild;if(last&&last.classList.contains('sec'))last.remove();
+  body=newPage(false);if(sec&&!el.matches('h3'))body.appendChild(sec.cloneNode(true));body.appendChild(el);
+ }
+ for(const el of src){if(el.matches('h3')){sec=el.cloneNode(true);const h=el.cloneNode(true);h.classList.add('sec');place(h);continue;}place(el);}
+ }
+ pages.forEach((p,i)=>{p.querySelector('.pn').textContent=`${i+1} / ${pages.length}`;});
+ document.body.dataset.pages=pages.length;
+})();
+"""
+
+
+def item_html(it, kind, figs=True):
+    fig = ''.join(figure_html(f) for f in it.get('figs') or []) if figs else ''
+    prob, rest = split_problem(it['text'])
+    k = 'miss' if kind == 'wrong' else 'check'
+    head = f'<div class="hd">{tx(it["head"])}</div>' if it.get('head') else ''
+    return f'<div class="box {k}"><span class="no">{it["no"]}번</span>{head}{prob}<div class="ex">{tx(rest)}</div>{fig}</div>'
+
+
+def test_summary_pages(rec, secs):
+    """2026-12-10 선생님: 실전 테스트 결과 요약 = 총평 1장 + 문항별 결과 1장, 2장 고정."""
+    exam = rec['exam']
+    sums = [it['text'] for t, k, its in secs if k == 'sum' for it in its]
+    link = '<div class="link"><b>전체 피드백</b><span>문항별 문제·풀이 방향은 아래 링크에서 확인합시다.</span></div>'
+    p1 = (f'<div class="fixedpage"><div class="ttl">{tx(rec["title"])} <b>피드백 요약</b></div>'
+          f'<div class="card c1"><h3>총평</h3>{stat_card(exam)}' + ''.join(f'<div class="p">{tx(s)}</div>' for s in sums) + f'</div>{link}</div>')
+    p2 = (f'<div class="fixedpage"><div class="ttl">{tx(rec["title"])} <b>피드백 요약</b></div>'
+          f'<div class="card c3"><h3>문항별 결과</h3>{result_table(exam)}</div>{link}</div>')
+    return [p1, p2]
+
+
 def test_blocks(rec):
-    """테스트 피드백(2026-12-08 선생님 지시: 테스트도 상세 피드백은 링크 페이지, 대치온 칸에는 요약 그림만)."""
     secs = parse_test(rec['feedback'])
+    summary = rec.get('only') == 'summary'
+    if summary and rec.get('exam'):
+        return test_summary_pages(rec, secs)
     full = rec['feedback']
     score = re.search(r'점수는\s*([\d.]+)\s*점', full)
     cnt = re.search(r'전체\s*(\d+)\s*문항\s*중\s*(\d+)\s*문항', full)
     wrong_nos = [it['no'] for _, k, its in secs if k == 'wrong' for it in its if it.get('no')]
     stats = ''
     if score:
-        stats += f'<div class="stat g">점수<b>{E(score.group(1))}</b></div>'
+        stats += f'<div class="stat k">점수<b>{E(score.group(1))}</b></div>'
     if cnt:
-        stats += f'<div class="stat c">맞힌 문항<b>{E(cnt.group(2))}/{E(cnt.group(1))}</b></div>'
-    stats += f'<div class="stat r">틀린 문항<b>{len(wrong_nos)}</b></div>'
-    out = [f'<div><span class="tag">{E(rec["title"])}</span><div class="ttl">시험 피드백</div>'
-           f'<div class="sub">{E(rec.get("sub", ""))}</div><div class="stats">{stats}</div></div>']
-    summary = rec.get('only') == 'summary'
+        stats += f'<div class="stat">맞힌 문항<b>{E(cnt.group(2))}/{E(cnt.group(1))}</b></div>'
+    stats += f'<div class="stat">틀린 문항<b>{len(wrong_nos)}</b></div>'
+    out = [f'<div><div class="ttl">{tx(rec["title"])} <b>피드백</b></div><div class="sub">{tx(rec.get("sub", ""))}</div>' + ('' if rec.get('exam') else f'<div class="stats">{stats}</div>') + '</div>']
     for title, kind, items in secs:
         if summary and kind != 'sum':
             continue
         out.append(f'<h3 class="{kind}">{E(title)}</h3>')
+        if kind == 'sum' and rec.get('exam'):
+            out.append(f'<div>{stat_card(rec["exam"])}</div>')
         for it in items:
-            fig = '' if summary else ''.join(figure_html(f) for f in it.get('figs') or [])
             if it.get('no'):
-                k = 'miss' if kind == 'wrong' else 'check'
-                head = f'<div class="hd">{E(it["head"])}</div>' if it['head'] else ''
-                out.append(f'<div class="box {k}"><span class="no">{it["no"]}번</span>{head}<div>{E(it["text"])}</div>{fig}</div>')
+                out.append(item_html(it, kind, not summary))
             else:
+                fig = '' if summary else ''.join(figure_html(f) for f in it.get('figs') or [])
                 cls = 'good' if kind == 'right' else 'none' if kind == 'wrong' else 'sumbox'
-                out.append(f'<div class="box {cls}">{E(it["text"])}{fig}</div>')
+                out.append(f'<div class="box {cls}">{tx(it["text"])}{fig}</div>')
     if summary:
         if wrong_nos:
             out.append('<div class="box miss"><div class="slab">틀린 문항</div><div class="chips">'
@@ -227,13 +395,11 @@ def blocks(rec, show_name=False):
     wrong_s = [s for s in secs if '틀린' in s[0]]
     check = sum(len(i['nums']) for _, its in right for i in its if i['kind'] in ('item', 'note'))
     wrong = sum(len(i.get('nums', [])) for _, its in wrong_s for i in its if i['kind'] != 'none')
-    who = f'<div class="who"><b>{E(rec["student"])}</b> 학생</div>' if show_name and rec.get('student') else ''
-    out = [f'<div><span class="tag">{E(rec["title"])}</span><div class="ttl">과제 풀이 피드백</div>'
-           f'{who}<div class="sub">{E(rec.get("sub", ""))}</div>'
-           f'<div class="stats"><div class="stat g">잘한 문제<b>{good}</b></div><div class="stat c">점검 필요<b>{check}</b></div>'
-           f'<div class="stat r">틀린 문제<b>{wrong}</b></div></div></div>']
+    who = f'<div class="sub"><b>{E(rec["student"])}</b> 학생</div>' if show_name and rec.get('student') else ''
+    out = [f'<div><div class="ttl">과제 풀이 <b>피드백</b></div><div class="sub">{tx(rec["title"])} · {tx(rec.get("sub", ""))}</div>{who}'
+           f'<div class="stats"><div class="stat k">잘한 문제<b>{good}</b></div><div class="stat">점검 필요<b>{check}</b></div>'
+           f'<div class="stat">틀린 문제<b>{wrong}</b></div></div></div>']
     if rec.get('only') == 'summary':
-        # 2026-12-07 선생님 지시: 대치온 피드백 칸에는 요약 그림 한 장만(문항별 내용은 전체 피드백 페이지 링크에서)
         chk = [n for _, its in right for i in its if i['kind'] in ('item', 'note') for n in i['nums']]
         wr = [n for _, its in wrong_s for i in its if i['kind'] != 'none' for n in i.get('nums', [])]
         for k, lab, ns in (('check', '점검할 문항', chk), ('miss', '틀린 문항', wr)):
@@ -244,24 +410,23 @@ def blocks(rec, show_name=False):
         return out
     for title, items in secs:
         cls = 'wrong' if '틀린' in title else 'right'
-        # 2026-12-07 선생님 지시: only="wrong" 이면 요약 칸(전체 기준) + 틀린 문제 섹션만 그림으로(맞은 문제는 피드백 글로)
         if rec.get('only') == 'wrong' and cls != 'wrong':
             continue
         out.append(f'<h3 class="{cls}">{E(title)}</h3>')
         for it in items:
             fig = ''.join(figure_html(f) for f in it.get('figs') or [])
             if it['kind'] == 'none':
-                out.append(f'<div class="box none">{E(it["text"])}{fig}</div>')
+                out.append(f'<div class="box none">{tx(it["text"])}{fig}</div>')
             elif it['kind'] == 'good':
                 out.append('<div class="box good"><div class="lab">풀이과정에 문제가 없습니다. 잘했습니다!</div><div class="chips">'
                            + ''.join(f'<span class="chip">{n}번</span>' for n in it['nums']) + '</div></div>')
             elif it['kind'] == 'note':
                 out.append('<div class="box note"><div class="chips">' + ''.join(f'<span class="chip">{n}번</span>' for n in it['nums'])
-                           + f'</div>{E(it["text"])}{fig}</div>')
+                           + f'</div>{tx(it["text"])}{fig}</div>')
             else:
                 k = 'miss' if cls == 'wrong' else 'check'
-                b = f'<div class="b">{E(it["b"])}</div>' if it['b'] else ''
-                out.append(f'<div class="box {k}"><span class="no">{it["nums"][0]}번</span><div>{E(it["a"])}</div>{b}{fig}</div>')
+                b = f'<div class="b">{tx(it["b"])}</div>' if it['b'] else ''
+                out.append(f'<div class="box {k}"><span class="no">{it["nums"][0]}번</span><div>{tx(it["a"])}</div>{b}{fig}</div>')
     return out
 
 
@@ -269,24 +434,22 @@ def safe(s):
     return re.sub(r'[^0-9A-Za-z_-]+', '', str(s)) or 'f'
 
 
-MAX_IMAGES = 0        # 2026-12-07 정정: 묶지 않음(기본). 대치온은 그림을 JPG 로 바꾸며 긴 쪽을 1600px 로 줄여서
-#                       세로로 이어 붙인 그림(800x8652)이 148x1600 으로 뭉개졌다. 장마다 900x1600 으로 두고 5장씩 나눠 여러 번 write_feedback.
-DAECHION_MAX = 1600   # 대치온 저장 그림 긴 쪽 한도(px)
-DEFAULT_SCALE = DAECHION_MAX / H  # 800px 장 → 1600px (가로 900px)
-DAECHION_MAX_IMAGES = 10  # 대치온 한 응시 피드백 그림 최대 10장(2026-12-07 확인) — 넘으면 글을 줄여 다시 만든다
-WEBP_MAX = 16383      # WebP 한 변 최대 픽셀
-GAP = 12              # 이어 붙일 때 장 사이 간격(CSS px, 배율 곱함)
+MAX_IMAGES = 0
+DAECHION_MAX = 1600
+DEFAULT_SCALE = DAECHION_MAX / H
+DAECHION_MAX_IMAGES = 10
+WEBP_MAX = 16383
+GAP = 12
 
 
 def stack(pngs, scale=2):
-    """휴대폰 장 여러 개(PNG 바이트)를 세로로 이어 붙인 PNG 바이트. WebP 한도를 넘으면 비율 유지로 줄인다."""
     import io
     from PIL import Image
     ims = [Image.open(io.BytesIO(b)).convert('RGB') for b in pngs]
     gap = int(GAP * scale)
     w = max(i.width for i in ims)
     h = sum(i.height for i in ims) + gap * (len(ims) - 1)
-    out = Image.new('RGB', (w, h), (233, 230, 242))  # body 배경 #e9e6f2
+    out = Image.new('RGB', (w, h), (217, 217, 217))
     y = 0
     for im in ims:
         out.paste(im, (0, y))
@@ -299,7 +462,6 @@ def stack(pngs, scale=2):
 
 
 def group(n, limit=MAX_IMAGES):
-    """장 n개를 limit 개 이하 묶음으로 고르게 나눈 [(시작, 끝)] — 앞 묶음이 하나씩 더 많다."""
     k = min(n, limit) if limit else n
     base, extra = divmod(n, k) if k else (0, 0)
     out, s = [], 0
@@ -310,32 +472,46 @@ def group(n, limit=MAX_IMAGES):
     return out
 
 
+def katex_assets(katex=None):
+    try:
+        kd = katex_dir(katex)
+    except SystemExit:
+        return '', ''  # KaTeX 가 없으면 수식은 글자 그대로(멈추지 않음)
+    css = (kd / 'katex.min.css').read_text(encoding='utf-8').replace('url(fonts/', 'url(' + (kd / 'fonts').as_uri() + '/')
+    return css, (kd / 'katex.min.js').read_text(encoding='utf-8')
+
+
 def render(records, folder, fmt='webp', quality=95, scale=DEFAULT_SCALE, channel=None, webfont=True, show_name=False,
-           max_images=MAX_IMAGES):
-    """max_images(기본 5): 휴대폰 장이 이보다 많으면 장 여러 개를 세로로 이어 붙여 그림 수를 max_images 이하로 맞춘다
-    (2026-12-07 선생님 지시 — 84문항 과제가 19장이 되어 글로만 저장된 일 대책). 0 이면 묶지 않음."""
+           max_images=MAX_IMAGES, katex=None):
     from playwright.sync_api import sync_playwright
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
+    kcss, kjs = katex_assets(katex)
+    logo = logo_uri()
     result = {}
     with sync_playwright() as p:
         br = launch(p, channel)
         pg = br.new_page(viewport={'width': W + 40, 'height': H + 40}, device_scale_factor=scale)
         for rec in records:
-            student = rec.get('student', '') if show_name else ''
+            test = is_test(rec['feedback'])
+            label = (rec.get('exam') or {}).get('label') or rec.get('title', '')
+            kind = '시험 피드백' if test else '과제 피드백'
             page = (f'<!doctype html><html lang="ko"><head><meta charset="utf-8">{FONT_LINK if webfont else ""}'
-                    f'<style>{CSS}</style></head><body>'
-                    f'<div id="meta" data-student="{E(student, quote=True)}" data-title="{E(rec["title"], quote=True)}"'
+                    f'<style>{kcss}{CSS}</style><script>{kjs}</script></head><body>'
+                    f'<div id="meta" data-logo="{logo}" data-label="{E(label, quote=True)}" data-kind="{kind}"'
                     f' data-summary="{"1" if rec.get("only") == "summary" else ""}"></div>'
                     f'<div id="src">{"".join(blocks(rec, show_name))}</div><div id="out"></div><script>{JS}</script></body></html>')
-            pg.set_content(page, wait_until='load', timeout=30000)
-            pg.wait_for_function('document.body.dataset.pages', timeout=30000)
-            pg.wait_for_timeout(200)
-            if rec.get('only') == 'summary':  # 요약 그림은 내용 높이만큼만(빈 공간 없이)
+            rid = safe(rec['id'])
+            tmp = folder / f'_{rid}.html'
+            tmp.write_text(page, encoding='utf-8')
+            pg.goto(tmp.as_uri(), wait_until='load', timeout=60000)
+            pg.wait_for_function('document.body.dataset.pages', timeout=60000)
+            pg.wait_for_timeout(300)
+            if rec.get('only') == 'summary' and not (test and rec.get('exam')):  # 요약 한 장은 내용 높이만큼
                 pg.evaluate("document.querySelectorAll('.page').forEach(p=>{p.style.height='auto';p.querySelector('.body').style.overflow='visible'})")
             n = int(pg.evaluate('document.body.dataset.pages'))
-            rid = safe(rec['id'])
             shots = [pg.locator('.page').nth(i).screenshot() for i in range(n)]
+            tmp.unlink()
             files = []
             for j, (s, e) in enumerate(group(n, max_images) if max_images and n > max_images else [(i, i + 1) for i in range(n)]):
                 png = shots[s] if e - s == 1 else stack(shots[s:e], scale)
@@ -346,15 +522,15 @@ def render(records, folder, fmt='webp', quality=95, scale=DEFAULT_SCALE, channel
 
 
 if __name__ == '__main__':
-    ap = add_common_args(argparse.ArgumentParser(description='과제 피드백 글 → 휴대폰 이미지'))
+    ap = add_common_args(argparse.ArgumentParser(description='과제·테스트 피드백 글 → 대치온 그림'))
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--no-name', dest='show_name', action='store_false', help='학생 이름을 넣지 않음(기본)')
     g.add_argument('--show-name', dest='show_name', action='store_true', help='학생 이름을 넣음(공개 주소에 올릴 때는 쓰지 말 것)')
     ap.set_defaults(show_name=False)
-    ap.add_argument('--max-images', type=int, default=MAX_IMAGES,
-                    help='그림 최대 장수(기본 0=묶지 않음; 주면 넘을 때 장을 세로로 이어 붙임 — 대치온에서는 흐려지므로 쓰지 말 것)')
+    ap.add_argument('--max-images', type=int, default=MAX_IMAGES, help='그림 최대 장수(기본 0=묶지 않음)')
+    ap.add_argument('--katex', default=None, help='KaTeX dist 폴더(기본: KATEX_DIR 또는 /tmp/katex/package/dist)')
     ap.set_defaults(scale=DEFAULT_SCALE, quality=95)
     a = ap.parse_args()
     recs = json.loads(Path(a.input).read_text(encoding='utf-8'))
-    res = render(recs, a.outdir, a.format, a.quality, a.scale, a.channel, not a.no_webfont, a.show_name, a.max_images)
+    res = render(recs, a.outdir, a.format, a.quality, a.scale, a.channel, not a.no_webfont, a.show_name, a.max_images, a.katex)
     print(json.dumps(res, ensure_ascii=False, indent=1))
