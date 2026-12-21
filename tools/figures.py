@@ -141,8 +141,12 @@ def mtext(s, x, y, anchor='start', size=FS, color=INK, upright=False, halo=True)
         dxa = f' dx="{dx:.1f}"' if dx else ''
         parts.append(f'<tspan font-family="{fam}"{st} font-size="{fz}"{dy}{dxa}>{E(c)}</tspan>')
         prev = c
-    h = HALO if halo else ''
-    return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" fill="{color}" {h}>{"".join(parts)}</text>'
+    body = "".join(parts)
+    text = f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" fill="{color}">{body}</text>'
+    if not halo:
+        return text
+    # 2026-12-21: 흰 테두리를 글자와 한 번에 그리면 옆 글자의 테두리가 앞 글자를 지운다(P( 가 F( 로 보임) → 테두리만 먼저, 글자는 그 위에
+    return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" fill="#fff" {HALO}>{body}</text>' + text
 
 
 # ───────────── 그래프 ─────────────
