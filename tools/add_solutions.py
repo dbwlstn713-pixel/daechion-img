@@ -10,17 +10,20 @@
 --sheet: 잘라낸 영역을 번호와 함께 한 장에 모은 확인용 그림(루틴이 Read 로 보고 잘림·섞임을 확인).
 --dry: 페이지는 바꾸지 않고 확인용 그림만 만든다.
 출력(표준출력): {"ok": true, "added": [번호...], "skipped": [...]} JSON
-사진은 페이지 안에 넣는다(별도 파일 없음) → 페이지 90일 정리 때 함께 지워진다.
+사진은 페이지 옆 <페이지이름>.sol/<번호>.webp 로 저장한다(2026-12-23: 페이지 안에 넣으면 용량이 1/3 늘어남).
+publish_page.py 가 페이지와 함께 올리고, 90일 정리 때 함께 지운다.
 """
-import base64
 import io
 import json
 import re
 import sys
+from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 W = 1568
+QUALITY = 45
+GONE = "this.outerHTML='<p>사진 보관 기간이 지났습니다.</p>'"
 
 
 def overlap(a, b):
@@ -59,7 +62,8 @@ def main():
     dry = '--dry' in a
     J = json.load(open(spec, encoding='utf-8'))
     photos = [stitch(p) for p in J['photos']]
-    D, skipped, thumbs = {}, [], []
+    D, RAW, skipped, thumbs = {}, {}, [], []
+    folder = Path(page).with_suffix('.sol')
     for k, c in sorted(J['crops'].items(), key=lambda x: int(x[0])):
         try:
             p, s1, f1, s2, f2, x0, x1 = c
@@ -72,10 +76,11 @@ def main():
             cr = cr.resize((720, round(cr.height * 720 / cr.width)), Image.LANCZOS)
             b = io.BytesIO()
             try:
-                cr.save(b, 'WEBP', quality=70, method=6); mt = 'webp'
+                cr.save(b, 'WEBP', quality=QUALITY, method=6); mt = 'webp'
             except Exception:
-                b = io.BytesIO(); cr.save(b, 'JPEG', quality=72); mt = 'jpeg'
-            D[str(int(k))] = f'data:image/{mt};base64,' + base64.b64encode(b.getvalue()).decode()
+                b = io.BytesIO(); cr.save(b, 'JPEG', quality=60); mt = 'jpg'
+            n = f'{int(k)}.{mt}'
+            RAW[n] = b.getvalue(); D[str(int(k))] = f'{folder.name}/{n}'
             t = cr.resize((300, round(cr.height * 300 / cr.width))).crop((0, 0, 300, 560))
             ImageDraw.Draw(t).text((6, 4), str(int(k)), fill=(220, 0, 0))
             thumbs.append(t)
@@ -103,7 +108,7 @@ def main():
            '.tip{font-size:12px;color:#444;margin:6px 0 2px}</style>')
     h = h.replace('</head>', css + '</head>', 1)
     h = re.sub(r'<span class="no">(\d+)번</span>', lambda m: m.group(0) + (
-        f'<details class="ms"><summary>📷 문제와 내 풀이 보기</summary><img loading="lazy" src="{D[m.group(1)]}" alt="{m.group(1)}번 문제와 내 풀이"></details>'
+        f'<details class="ms"><summary>📷 문제와 내 풀이 보기</summary><img loading="lazy" src="{D[m.group(1)]}" alt="{m.group(1)}번 문제와 내 풀이" onerror="{GONE}"></details>'
         if m.group(1) in D else ''), h)
 
     def chips(m):
@@ -112,7 +117,7 @@ def main():
         if inner == m.group(0):
             return inner
         return ('<div class="tip">번호를 누르면 그 문제와 내 풀이 사진이 나옵니다.</div>' + inner +
-                '<div class="mv" hidden><div class="mvh"><b></b><button type="button" class="mvx">닫기</button></div><img alt=""></div>')
+                '<div class="mv" hidden><div class="mvh"><b></b><button type="button" class="mvx">닫기</button></div><img alt="" onerror="this.alt=\'사진 보관 기간이 지났습니다.\'"></div>')
     h = re.sub(r'<div class="chips">.*?</div>', chips, h, flags=re.S)
     used = sorted(set(re.findall(r'data-n="(\d+)"', h)), key=int)
     js = ('<script>const SOL={' + ','.join(f'{n}:"{D[n]}"' for n in used) + '};'
@@ -123,8 +128,12 @@ def main():
           "document.querySelectorAll('.mvx').forEach(x=>x.addEventListener('click',()=>{const v=x.closest('.mv');v.hidden=true;"
           "v.closest('.box').querySelectorAll('button.ck').forEach(b=>b.classList.remove('on'))}));</script>")
     h = h.replace('</body>', js + '</body>', 1)
+    if RAW:
+        folder.mkdir(exist_ok=True)
+        for n, raw in RAW.items():
+            (folder / n).write_bytes(raw)
     open(page, 'w', encoding='utf-8', newline='\n').write(h)
-    added = sorted(set(used) | set(re.findall(r'alt="(\d+)번 문제와 내 풀이"></details>', h)), key=int)
+    added = sorted(set(used) | set(re.findall(r'alt="(\d+)번 문제와 내 풀이" onerror', h)), key=int)
     print(json.dumps({'ok': True, 'added': added, 'skipped': skipped}, ensure_ascii=False))
 
 
