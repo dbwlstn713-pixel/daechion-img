@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 W = 1568
 QUALITY = 45
@@ -44,18 +44,33 @@ def wrong_numbers(h):
     return sorted({int(n) for sec in WRONG.findall(h) for n in re.findall(NO, sec) + re.findall(CHIP, sec)})
 
 
+def _strokes(im):
+    """글씨 윤곽만 남긴 절반 크기 그림(그늘·종이 밝기는 빼고 128 을 가운데로)."""
+    g = im.convert('L').resize((W // 2, im.height // 2))
+    return ImageChops.subtract(g, g.filter(ImageFilter.GaussianBlur(12)), 1, 128).crop((40, 0, W // 2 - 40, g.height))
+
+
+def _energy(im):
+    s = ImageStat.Stat(im)
+    return s.sum2[0] - 256 * s.sum[0] + 16384 * s.count[0]
+
+
 def overlap(a, b):
-    """b 의 윗부분이 a 의 어느 높이에서 시작하는지(이웃 띠 겹침) 찾는다(PIL 만 사용)."""
-    ga = a.convert('L').resize((W // 4, a.height // 4))
-    gb = b.convert('L').resize((W // 4, b.height // 4))
-    bw = ga.width - 50
-    band = gb.crop((25, 2, 25 + bw, 32))
-    best, by = None, ga.height
-    for y in range(0, ga.height - 30):
-        d = ImageStat.Stat(ImageChops.difference(ga.crop((25, y, 25 + bw, y + 30)), band)).mean[0]
-        if best is None or d < best:
-            best, by = d, y
-    return (by - 2) * 4, best
+    """b 의 윗부분이 a 의 어느 높이에서 시작하는지(이웃 띠 겹침) 찾는다(PIL 만 사용). 확신할 수 없으면 None.
+    2026-12-24: 밝기 차이만 보던 방식은 짧은 띠에서 맨 위로 잘못 맞춰 글씨를 덮었다. 이제 a 의 아래쪽 60% 에서만 찾고,
+    겹치는 부분 전체의 글씨 윤곽을 견주어, 잘 맞고(0.5 이상) 다른 자리보다 뚜렷이 나을 때(0.15 이상)만 믿는다."""
+    A, B = _strokes(a), _strokes(b)
+    L = []
+    for y in range(int(A.height * .4), A.height - 24):
+        n = min(A.height - y, B.height) - 4
+        p, q = A.crop((0, y + 4, A.width, y + n)), B.crop((0, 4, A.width, n))
+        P, Q = _energy(p), _energy(q)
+        L.append(((P + Q - ImageStat.Stat(ImageChops.difference(p, q)).sum2[0]) / 2 / (P * Q + 1) ** .5, y))
+    if not L:
+        return None
+    c, y = max(L)
+    rest = max([v for v, t in L if abs(t - y) > 6], default=0)
+    return y * 2 if c >= .5 and c - rest >= .15 else None
 
 
 def stitch(paths):
@@ -63,8 +78,9 @@ def stitch(paths):
     S = [s if s.width == W else s.resize((W, round(s.height * W / s.width)), Image.LANCZOS) for s in S]
     off = [0]
     for j in range(1, len(S)):
-        y, d = overlap(S[j - 1], S[j])
-        if d > 25:  # 겹침을 못 찾으면 그냥 이어 붙인다
+        y = overlap(S[j - 1], S[j])
+        if y is None:  # 겹친 자리를 확신할 수 없으면 덮지 않고 그대로 이어 붙인다(같은 부분이 두 번 보여도 글씨는 안 사라짐)
+            print(f'띠 {j}·{j + 1} 겹침 자리 불확실 - 그대로 이어 붙임: {paths[j]}', file=sys.stderr)
             y = S[j - 1].height
         off.append(off[-1] + y)
     im = Image.new('RGB', (W, off[-1] + S[-1].height), 'white')
