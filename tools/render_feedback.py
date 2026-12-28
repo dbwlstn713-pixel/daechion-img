@@ -386,6 +386,23 @@ def test_blocks(rec):
     return out
 
 
+# 2026-12-28 선생님 지시: 맞음으로 채점됐지만 답이 틀린 문항은 틀린 문제로 넣고 요약에 반드시 적는다.
+MISMARK = re.compile(r'채점(?:은|이)?\s*맞음으로')
+
+
+def mismarked(secs):
+    """틀린 문제 섹션에서 '채점은 맞음으로 되어 있지만 …' 문단의 문항 번호"""
+    return [n for t, its in secs if '틀린' in t for i in its if i['kind'] != 'none' and MISMARK.search(i['text']) for n in i['nums']]
+
+
+def mismark_box(nums):
+    if not nums:
+        return ''
+    return ('<div class="box miss"><div class="slab">맞음으로 채점되었지만 답이 틀린 문항</div><div class="chips">'
+            + ''.join(f'<span class="chip">{n}번</span>' for n in nums)
+            + '</div><div style="margin-top:6px">정답과 달라 틀린 문제로 처리했습니다. 채점을 다시 확인해 주세요.</div></div>')
+
+
 def blocks(rec, show_name=False):
     if is_test(rec['feedback']):
         return test_blocks(rec)
@@ -399,6 +416,8 @@ def blocks(rec, show_name=False):
     out = [f'<div><div class="ttl">과제 풀이 <b>피드백</b></div><div class="sub">{tx(rec["title"])} · {tx(rec.get("sub", ""))}</div>{who}'
            f'<div class="stats"><div class="stat k">잘한 문제<b>{good}</b></div><div class="stat">점검 필요<b>{check}</b></div>'
            f'<div class="stat">틀린 문제<b>{wrong}</b></div></div></div>']
+    if mismarked(secs):  # 요약 그림과 전체 페이지 머리 카드 둘 다
+        out.append(mismark_box(mismarked(secs)))
     if rec.get('only') == 'summary':
         chk = [n for _, its in right for i in its if i['kind'] in ('item', 'note') for n in i['nums']]
         wr = [n for _, its in wrong_s for i in its if i['kind'] != 'none' for n in i.get('nums', [])]
