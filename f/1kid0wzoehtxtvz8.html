@@ -1,0 +1,80 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>종합 피드백 · 예비고1 공통수학1</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=block" rel="stylesheet"><style>
+*{box-sizing:border-box}
+body{margin:0;background:#d9d9d9;font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#111;word-break:keep-all}
+.katex{font-size:1em;line-height:1}
+.page{width:450px;height:800px;background:#fff;padding:16px 20px 12px;display:flex;flex-direction:column;margin:0 0 12px;overflow:hidden}
+.body{flex:1;overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #111;padding-bottom:7px;margin-bottom:10px}
+.ph img{height:28px}.ph .bt{font-weight:900;font-size:15px}.ph span.r{font-size:10px;color:#666;text-align:right;max-width:60%}
+.pfoot{display:flex;justify-content:space-between;font-size:10px;color:#999;padding-top:6px;border-top:1px solid #ddd}
+.ttl{font-weight:300;font-size:24px;line-height:1.2;margin:4px 0 4px;letter-spacing:-1px}.ttl b{font-weight:900}
+.ttl small{float:right;font-size:11px;font-weight:400;color:#777;margin-top:10px;letter-spacing:0}
+.sub{font-size:11px;color:#555;margin:0 0 10px}
+.stats{display:flex;gap:6px;margin:0 0 8px}
+.stat{flex:1;border:1.5px solid #111;text-align:center;padding:6px 0;font-size:10.5px}.stat b{display:block;font-size:21px;font-weight:900}
+.stat.k{background:#111;color:#fff}
+h3{font-size:14px;font-weight:900;margin:10px 0 7px;display:flex;align-items:center;gap:7px}
+h3:before{content:"";width:9px;height:9px;background:#111;display:inline-block}
+.box{padding:9px 11px;font-size:13px;line-height:1.7;margin:0 0 7px;border-radius:5px}
+.sumbox{background:#f2f2f2}
+.good{background:#fff;border:1.3px dashed #111}.good .lab{font-weight:700;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:#fff;border:1.2px solid #111;padding:0 8px;font-size:12px;font-weight:700}
+.miss .chip{background:#111;color:#fff}
+.no{display:inline-block;background:#111;color:#fff;font-weight:700;font-size:12.5px;padding:1px 8px;margin:0 6px 6px 0}
+.miss{background:#fff;border:1.5px solid #111}
+.check{background:#f2f2f2;border:1px solid #cfcfcf}.check .no{background:#fff;color:#111;border:1.2px solid #111}
+.b{margin-top:6px;padding-top:6px;border-top:1px dashed #999}.b:before{content:'점검 ▸ ';font-weight:700}
+.note,.none{background:#f2f2f2;color:#333}.note .chips{margin-bottom:6px}
+.slab{font-weight:700;font-size:12.5px;margin-bottom:6px}
+.hd{font-size:10.5px;color:#666;margin:0 0 5px}
+.prob{background:#f2f2f2;padding:8px 10px;margin:0 0 7px;font-size:12.5px;line-height:1.7;overflow:hidden}
+.plab{display:inline-block;font-size:10px;font-weight:700;border:1px solid #111;padding:0 5px;margin-right:6px;background:#fff}
+.cond{border:1.3px solid #111;background:#fff;padding:6px 10px;margin:6px 0 2px}
+.cond .r{display:flex;gap:6px;line-height:1.8}.cond .k{flex:none;min-width:20px}
+.pfig{text-align:center;margin:5px 0}.pfig img{max-width:60%;max-height:170px}
+.ex{border-left:3px solid #111;padding-left:9px}
+.sc{display:flex;gap:7px;margin:0 0 8px}.scl,.scr{flex:1;background:#fff;padding:5px 10px;display:flex;flex-direction:column;justify-content:center}
+.st{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid #ddd;font-size:11px;color:#444}.st:last-child{border-bottom:0}
+.st b{font-size:14.5px;color:#111}.st small{font-size:10.5px;font-weight:400;color:#555}.na{color:#999}
+.lvcard{border:1.5px solid #111;background:#fff;padding:7px 11px 5px;margin-bottom:6px}.lvt{font-size:11.5px;font-weight:700;margin-bottom:4px}
+.lvrow{display:flex;align-items:center;gap:9px;padding:2px 0;font-size:11.5px}.lvn{width:36px}
+.bar{flex:1;height:8px;background:#e4e4e4;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:#111}
+.lvc{width:38px;text-align:right;font-weight:700}.lvc small{font-weight:400;color:#666}
+.card{border-radius:6px;padding:2px 12px 10px;margin-bottom:9px}.c1{background:#f2f2f2;border-top:4px solid #111}
+.c1 .p{font-size:12px;line-height:1.7;margin:7px 0 0}.c3{background:#fff;border:1.3px solid #111}
+table.res{width:100%;border-collapse:collapse;font-size:10.5px}.res th{background:#111;color:#fff;font-weight:500;padding:4px 3px}
+.res td{border-bottom:1px solid #ccc;padding:3.4px 3px;text-align:center}.res td.t{text-align:left}.res td.r{font-weight:900}
+.res tr.x td{background:#ececec}.res td.d{white-space:nowrap;text-align:left;font-size:10px}
+.lv{display:inline-flex;gap:2px}.lv i{display:inline-block;width:7px;height:7px;border:1.1px solid #111}.lv i.f{background:#111}
+.leg{font-size:9.5px;color:#666;text-align:right;margin-top:4px}
+.link{border:1.5px solid #111;padding:6px 10px;font-size:11.5px;line-height:1.5;display:flex;gap:9px;align-items:center;margin-top:auto}
+.link b{background:#111;color:#fff;padding:2px 7px;font-size:10.5px;white-space:nowrap}
+.fixed .body{display:flex;flex-direction:column}.fixed .inner{display:flex;flex-direction:column;flex:1}
+@font-face{font-family:KaTeX_Math;font-style:italic;font-weight:400;font-display:block;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-Italic.woff2) format("woff2")}@font-face{font-family:KaTeX_Main;font-style:normal;font-weight:400;font-display:block;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.woff2) format("woff2")}.fig svg{width:100%;height:auto}.fig{margin:6px 0 4px;padding:4px 0 2px;background:#fff;border:1px solid #ece9f3;border-radius:8px}.fig .cap{text-align:center;font-size:12.5px;color:#6b6780;margin-top:2px}
+body{background:#cfcfcf;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto;background:#e6e6e6;min-height:100vh;padding:0 12px 24px}
+.top{display:flex;justify-content:space-between;align-items:center;background:#fff;margin:0 -12px;padding:12px 18px 10px;border-bottom:1.5px solid #111}
+.top img{height:32px}.top .bt{font-weight:900;font-size:17px}.top span.r{font-size:11px;color:#666;text-align:right;max-width:60%}
+.nav{display:flex;gap:6px;position:sticky;top:0;background:#e6e6e6;padding:9px 0;z-index:3;margin-bottom:4px}
+.nav a{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:13px;padding:7px 0;border:1.3px solid #111;color:#111;background:#fff}
+.nav a.w{background:#111;color:#fff}
+.sec{border-radius:6px;padding:2px 14px 12px;margin:0 0 12px;scroll-margin-top:56px}
+.s-head{background:#fff;padding-top:10px}
+.s-sum{background:#fff;border-top:5px solid #111}.s-sum .scl,.s-sum .scr{background:#f2f2f2}
+.s-tbl{background:#f7f7f7;border:1.3px solid #111}
+.s-wrong{background:#2a2a2a}.s-wrong>h3{color:#fff}.s-wrong>h3:before{background:#fff}
+.s-wrong .box{border:0}
+.s-right{background:#fff;border:1.3px dashed #111}
+.s-right .good{border:1.2px solid #111}
+.ttl{font-size:30px}.sub{font-size:12.5px}
+h3{font-size:17px;margin:14px 0 9px}
+.box{font-size:15px;line-height:1.8;padding:11px 13px}
+.prob{font-size:14.5px}.pfig img{max-width:70%;max-height:none}
+.c-res td,.res td{font-size:12.5px;padding:6px 4px}.res th{font-size:12px;padding:6px 3px}.res td.d{font-size:11.5px}
+.res td a{color:inherit}
+.st{font-size:12px}.st b{font-size:16px}.lvrow{font-size:12.5px}
+.foot{margin:14px 4px 0;font-size:11.5px;color:#888;display:flex;justify-content:space-between}
+.t{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px}.t th,.t td{border:1px solid #bbb;padding:7px 5px;text-align:center}.t th{background:#111;color:#fff;font-weight:700}.t td:first-child{text-align:left;font-weight:700}
+.it{background:#fff;border-radius:5px;padding:11px 13px;margin:0 0 9px;font-size:15px;line-height:1.75;color:#111}.it b.h{display:block;font-size:15.5px;margin-bottom:3px}.it .n{display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;background:#111;color:#fff;border-radius:50%;font-size:12.5px;margin-right:7px}
+.p{font-size:15px;line-height:1.8;margin:6px 2px 8px}.nt{font-size:12.5px;color:#555;line-height:1.65;margin:8px 2px 0}.s-wrong .it{background:#fff}.good .it{background:#f3f3f3}.plan .it{background:#f2f2f2}h4{font-size:14.5px;margin:14px 2px 7px}</style></head><body><div class="wrap"><div class="top"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKoAAAA/BAMAAACC805BAAAAGFBMVEUAAAAODAwNCgodaLEQZK0NCwuQyvwdZaxBqNORAAAACHRSTlMB817wEZv8Ww04CocAAASOSURBVHja7ZjPa9tmGMc/kl7JPZTZb2igkCUohl5TgQI5LG3froIexopd6CUw8C6+DQzZH9JDT2UH33vJYMeWeZAdylJmdhoUPLEORiirHFpa15PtHfTDViwv6eyUHfqCjPz68Vff9/v80PO+8GG8ryHUGYAqEGdA9ebX80IYU0z/GH3krx0OF4oqfh9xkeGdc/5C179rFJQwNhesqrsIQP24IoPzHhTc+YLreAw5V+6FMFgoV8sQ98IT/rG+FN+U7eSmXLahWpoVA1/on1g+oF8sJDFQ9v78/HV3wkaGr+O7Xi8Oxl97/Tcc6m/yaVjGVqRIwU2ZSSmltAFdSinlMuvL8SplaWxTgupSPldrR//pqg8gnolhIpD4tMPgNWjnAIY92Y+4Cish1+31enCovcnVtdZEtQAIt+KpEdeePwhUaMNQSoSUqXXICABNpsvJQ7X6N8R+rNQg9pnNHvAdDtDpMOh0UvMSVDL6DXNRa82/Hm9HoI8O4nh1BEwE2oRe61zjB4BRMZAykD5mOQfV6heMWID9NAnaYaRDbDuOuktd9ros24B/KQgqHVQYVKYDoI6xNZUZmly20WM1NSkrRDFQlbKSfJqRrNUJbcdc+zQG1PBge3dTpN4Kj2QRDYCK4MdkDVzfg2+hDR9TfEUXtGC6zlngNKgphBIOaRnQoyAFMGVJk5WIqxnTukMUqNWlTLymXHcQRhv2G5dfhobXSh0bSFl8DqCfp6RFDoK/Y1oPYh+2hrnVxYLwCTR3Hxm4g4cTFp1UDM2n9CriYk/8vFe6PWplF64lvrrPjaMD68uDgfdzF+0gmq2m1qMusuiD7a+/eo42riQBehEIkNqLKQX6KCeEbwaluy2h4lAiQyHwAX+6kg6PPK8I3tU8X0EDy9gUhtEQrlWvRTVuXd4uV+Xtsg3cqQA51WXmqINwFRaG6wqhdp3oOaDJ6AKQS5n6mqJGhUAuTXmrjzDaAxCXEaHab+W3H98D/Hbqd4HVJAw3gfDC9ce0EG6ebUvPxziSUk4Us0kBYHPMXri5CmSFPPZ1Ogv6cT2qIVQIhFg7OQpocpxpJytgARYHCghbAKpNM0eBpFyf8s3dhNqTK+3x9OCru9O2F5yJNJ1+pnYMdaeJ1WcCtJV6axREF8DTp1ldO1mfrb3IPqYGdVyVeCiK3Xm7DKuJ1S9MpKcwFtBrWVCnkOQtC2i1RfzO4m3hLf14cts4Opiba406GFtQS2Vlfl2x7oMa94EqTLqNk4c98ZlFbWbzSOwbSbdx4jCjeuvkl0HUjc3YWQLlNk671KixMPMUuA/gRInoqfDmS3HvtKgbAKzO3mUkzlKuk3WVXoYypqmj25TRTUw9msHU0fUKFXtGrx07y7tpdFHHVPUxO6ysAr7ZYW2VVWDIZyusGmDs6b/4szt4i4IbHML1u9mqdGstWuwatwCcDTbWsKENGyvYq9jPZm5eG1gUDNcpqJmxqtvvviVu1MHzFLNAdfT/stGOnOXNzhf73VF3rX+DnGu/9XDhqP0FbobHqM5ZHLYUzuKw5awOhj6cjf3/xz9HjjEAPVL+xwAAAABJRU5ErkJggg==" alt="유진수학"><span class="r">예비고1 공통수학1</span></div><section class="sec s-head"><div class="ttl">종합 피드백</div><div class="sub">2026년 11월 30일 ~ 12월 30일 · 과제와 FINAL TEST</div></section><div class="nav"><a href="#sum">총평</a><a href="#good">잘한 점</a><a class="w" href="#wrong">부족한 점</a><a href="#plan">보완 방향</a></div><section class="sec s-sum" id="sum"><h3>총평</h3><p class="p">11월 30일부터 12월 30일까지 13차시 가운데 12차시는 현장에서, 1차시는 영상으로 수업을 들었습니다. 1~7단원에서 제출한 과제 15개의 풀이를 점검했습니다.</p><p class="p">FINAL TEST 네 개의 90문항 가운데 70문항을 맞혔고, 1문항은 부분 점수를 받았습니다. 행렬과 다항식이 안정적이고, 식의 근거를 세워 푸는 힘이 있습니다. 경우의 수와 어려운 문항에서 답을 완성하는 것이 다음 과제입니다.</p></section><section class="sec s-tbl" id="tbl"><h3>시험과 과제 결과</h3><h4>FINAL TEST</h4><table class="t"><tr><th>시험</th><th>점수</th><th>맞힌 문항</th></tr><tr><td>태원고 중간</td><td>85.9</td><td>20 / 23</td></tr><tr><td>서현고 중간</td><td>81.2</td><td>18 / 22</td></tr><tr><td>태원고 기말</td><td>74.4</td><td>18 / 23</td></tr><tr><td>서현고 기말</td><td>60.6</td><td>14 / 22</td></tr></table><h4>단원별 맞힌 문항</h4><table class="t"><tr><th>단원</th><th>맞힌 문항 / 전체</th></tr><tr><td>다항식</td><td>24 / 27</td></tr><tr><td>방정식과 부등식</td><td>30 / 40</td></tr><tr><td>경우의 수</td><td>6 / 13</td></tr><tr><td>행렬</td><td>10 / 10</td></tr></table><h4>난이도별 맞힌 문항</h4><table class="t"><tr><th>난이도</th><th>맞힌 문항 / 전체</th></tr><tr><td>쉬움</td><td>40 / 40</td></tr><tr><td>보통</td><td>19 / 22</td></tr><tr><td>어려움</td><td>10 / 14</td></tr><tr><td>매우 어려움</td><td>1 / 14</td></tr></table><h4>과제에서 풀이과정까지 확인된 문항</h4><table class="t"><tr><th>단원</th><th>확인된 문항 / 전체</th><th>비율</th></tr><tr><td>1. 다항식과 항등식</td><td>110 / 146</td><td>75%</td></tr><tr><td>2. 나머지정리</td><td>89 / 112</td><td>79%</td></tr><tr><td>3. 인수분해</td><td>92 / 132</td><td>70%</td></tr><tr><td>4. 복소수</td><td>72 / 113</td><td>64%</td></tr><tr><td>5. 이차방정식</td><td>125 / 156</td><td>80%</td></tr><tr><td>6. 이차방정식과 이차함수</td><td>132 / 173</td><td>76%</td></tr><tr><td>7. 여러 가지 방정식(책복습)</td><td>36 / 50</td><td>72%</td></tr></table><p class="nt">시험의 맞힌 문항은 OMR 채점을 기준으로 하며, 부분 점수를 받은 문항은 넣지 않았습니다. 단원과 난이도는 시험 풀이 분석의 분류를 따랐습니다. 과제는 책복습과 과제프린트를 합한 수이고, 답이 맞아도 풀이가 중간에 끊기거나 처음에 틀렸다가 고친 문항은 확인된 문항에서 뺐습니다.</p></section><section class="sec s-right good" id="good" style="border-style:solid"><h3>잘한 점</h3><div class="it"><b class="h"><span class="n">1</span>행렬과 다항식이 안정적입니다.</b>시험에서 행렬 10문항을 모두 맞혔고, 다항식은 27문항 중 24문항을 맞혔습니다. 쉬움으로 분류된 40문항도 모두 맞혔습니다.</div><div class="it"><b class="h"><span class="n">2</span>배운 내용을 복습으로 정확히 익힙니다.</b>책복습 1단원, 2단원, 4단원, 6단원(1)에서는 틀린 문항이 없었습니다. 과제 풀이에서 식 전체의 구조를 먼저 보고 접근한 문항도 확인되었습니다.</div><div class="it"><b class="h"><span class="n">3</span>이차방정식의 풀이가 충실합니다.</b>5단원 과제 156문항 가운데 125문항에서 풀이과정까지 문제없이 확인되어, 1~7단원 중 비율이 가장 높습니다.</div><div class="it"><b class="h"><span class="n">4</span>긴 시간 집중하는 힘이 있습니다.</b>12월 26일 클리닉에서는 오전 10시부터 오후 6시까지 밀린 과제를 풀었고, 집중력이 흐트러지지 않았다고 기록되어 있습니다.</div></section><section class="sec s-wrong" id="wrong"><h3>부족한 점</h3><div class="it"><b class="h"><span class="n">1</span>답을 적지 못한 문항이 있습니다.</b>OMR에 답이 비어 있는 객관식이 서현고 중간 15번과 19번, 태원고 기말 19번과 20번, 서현고 기말 17번, 18번, 20번으로 모두 7문항입니다. 서현고 기말 서술형 2번도 답란이 비어 있었습니다.</div><div class="it"><b class="h"><span class="n">2</span>경우의 수를 보완해야 합니다.</b>경우의 수는 13문항 중 6문항을 맞혔습니다. 서현고 기말 9번은 사람을 고르고 순서를 정하는 단계 중 일부를 곱하지 않았고, 태원고 기말 16번은 두 사람이 같은 자리에 앉는 경우와 따로 앉는 경우를 나누지 않았습니다.</div><div class="it"><b class="h"><span class="n">3</span>부호와 마지막 조건을 놓치는 문항이 있습니다.</b>태원고 중간 3번, 13번, 23번은 접근은 맞았지만 연립방정식의 계산이나 부호에서 답이 달라졌습니다. 과제에서도 ‘최고차항의 계수가 음수’, ‘4보다 큰 자연수’ 같은 조건을 마지막에 쓰지 않은 문항(3단원 책복습 19번, 24번)이 있었습니다.</div><div class="it"><b class="h"><span class="n">4</span>범위를 나누어 푸는 문제에서 기준이 흔들립니다.</b>6단원의 최대, 최소 문제(과제프린트 18번, 19번)에서는 축과 구간의 위치에 따라 경우를 나누는 기준이 정리되지 않았습니다. 태원고 기말 19번도 같은 유형입니다.</div><div class="it"><b class="h"><span class="n">5</span>답을 옮기는 과정에서 점수를 잃었습니다.</b>서현고 기말 11번은 값 3이 ②번인데 ③번에 표시했고, 서현고 중간 서술형 1번은 (1)번 답인 최댓값 17을 적지 않았습니다.</div></section><section class="sec s-sum plan" id="plan"><h3>보완 방향</h3><div class="it"><b class="h"><span class="n">1</span>어려운 문제도 첫 줄까지는 적어 주시기 바랍니다.</b>답을 비워 둔 8문항을 시간 제한 없이 다시 풀어 봅니다. 조건을 식으로 바꾼 첫 줄을 적고, 어디에서 막혔는지 표시해 질문하면 다음에 시작할 수 있는 문제가 늘어납니다.</div><div class="it"><b class="h"><span class="n">2</span>경우의 수는 9단원과 10단원의 기본 문제부터 다시 풀어 주시기 바랍니다.</b>‘누구를 고르는가’와 ‘어떤 순서로 놓는가’를 나누어 적고, 두 단계의 수를 모두 곱했는지 확인합니다. 그다음 서현고 기말 9번과 태원고 기말 16번을 다시 풀어 봅니다.</div><div class="it"><b class="h"><span class="n">3</span>조건에 밑줄을 긋고, 답을 고르기 전에 다시 읽어 주시기 바랍니다.</b>‘음수’, ‘자연수’, ‘서로 다른’, ‘모든 값의 합’ 같은 말에 표시해 두고, 마지막에 그 조건을 썼는지 하나씩 확인합니다.</div><div class="it"><b class="h"><span class="n">4</span>최대, 최소 문제는 그림부터 그려 주시기 바랍니다.</b>이차함수의 축을 그리고 구간을 축의 왼쪽, 축을 포함하는 경우, 오른쪽으로 옮겨 가며 경우를 나눕니다. 경우마다 범위를 먼저 적은 다음 식을 씁니다.</div><div class="it"><b class="h"><span class="n">5</span>OMR은 번호와 소문항을 확인하며 옮겨 주시기 바랍니다.</b>구한 값이 몇 번 보기에 있는지 확인하고, 서술형은 답란에 (1), (2)를 먼저 적어 빠진 답이 없게 합니다.</div><div class="it"><b class="h"><span class="n">6</span>과제는 배운 주에 끝내 주시기 바랍니다.</b>과제프린트 1~3단원은 12월 10일에 한꺼번에 제출했습니다. 지금은 책복습 8단원과 10단원, 과제프린트 8~11단원이 진행 중으로 표시되어 있습니다. 경우의 수가 들어 있는 9단원과 10단원을 먼저 끝내는 것이 좋습니다.</div></section><div class="foot"><span>유진수학 · 종합 피드백</span><span>유진수T</span></div></div></body></html>
